@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.2.2] - 2026-12-03
+
+### Fixed
+- When running as an installed app (PWA) on iPhone, the title row on the main page and in Settings sat inside the blurred status-bar area. Both now start well below the safe-area inset.
+
 ## [0.2.1] - 2026-12-03
 
 ### Fixed

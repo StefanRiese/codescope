@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=0.2.1" width="128" alt="Code Recreator icon">
+  <img src="icons/icon-192.png?v=0.2.2" width="128" alt="Code Recreator icon">
 </p>
 
 <h1 align="center">Code Recreator</h1>
