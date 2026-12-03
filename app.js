@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.1.4';
+const VERSION = '0.1.5';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({

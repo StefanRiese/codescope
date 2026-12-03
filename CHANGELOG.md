@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.1.5] - 2026-12-03
+
+### Changed
+- App icon: the hard diagonal line is replaced by a smooth transition from the photo-like to the recreated code.
+
 ## [0.1.4] - 2026-12-03
 
 ### Changed
