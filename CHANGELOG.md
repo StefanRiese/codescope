@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.6.0] - 2026-12-03
+
+### Added
+- GS1 support: GS1 DataMatrix / GS1 QR codes are decoded into their application identifiers (AI). Each is listed with its meaning and value, with interpreted dates, measurements and prices, and a check-digit verdict for GTIN, SSCC and GLN. Covers the common AIs (01, 10, 11–17, 21, 240, 3100–3699, 390–393, 400–427, 7001–7023, 710–715, 8001–8200, 90–99, …).
+- GS1 codes are re-encoded as GS1 so the recreated modules stay identical to the photo.
+
 ## [0.5.1] - 2026-12-03
 
 ### Fixed

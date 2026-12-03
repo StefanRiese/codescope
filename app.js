@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.5.1';
+const VERSION = '0.6.0';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -16,7 +16,7 @@ const STR = {
     tagline: 'Photo of a QR / DataMatrix code → clean digital copy', settings: 'Settings', back: 'Back', reset: 'Reset',
     takePhoto: 'Take photo', library: 'Photo library',
     hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)',
-    result: 'Result', content: 'Content', copy: 'Copy content', export: 'Export', moduleSize: 'Module size', quietZone: 'Quiet zone',
+    result: 'Result', content: 'Content', gs1Title: 'GS1 application identifiers', gs1Unknown: 'Unknown application identifier', okcd: 'check digit OK', badcd: 'check digit invalid', iFormat: 'Format', gs1Fmt: (n) => `GS1 (${n} application identifiers)`, copy: 'Copy content', export: 'Export', moduleSize: 'Module size', quietZone: 'Quiet zone',
     qNone: 'none', q1: '1 module', q2: '2 modules', q4: '4 modules',
     usePhoto: 'Use modules exactly as sampled from the photo (instead of clean re-encoding)',
     language: 'Language', auto: 'Automatic', appearance: 'Appearance', light: 'Light', dark: 'Dark',
@@ -38,7 +38,7 @@ const STR = {
     tagline: 'Foto eines QR-/DataMatrix-Codes → saubere digitale Kopie', settings: 'Einstellungen', back: 'Zurück', reset: 'Zurücksetzen',
     takePhoto: 'Foto aufnehmen', library: 'Fotomediathek',
     hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)',
-    result: 'Ergebnis', content: 'Inhalt', copy: 'Inhalt kopieren', export: 'Exportieren', moduleSize: 'Modulgröße', quietZone: 'Ruhezone',
+    result: 'Ergebnis', content: 'Inhalt', gs1Title: 'GS1-Datenbezeichner (AI)', gs1Unknown: 'Unbekannter Datenbezeichner', okcd: 'Prüfziffer korrekt', badcd: 'Prüfziffer ungültig', iFormat: 'Format', gs1Fmt: (n) => `GS1 (${n} Datenbezeichner)`, copy: 'Inhalt kopieren', export: 'Exportieren', moduleSize: 'Modulgröße', quietZone: 'Ruhezone',
     qNone: 'keine', q1: '1 Modul', q2: '2 Module', q4: '4 Module',
     usePhoto: 'Module exakt wie im Foto erkannt verwenden (statt sauber neu zu kodieren)',
     language: 'Sprache', auto: 'Automatisch', appearance: 'Darstellung', light: 'Hell', dark: 'Dunkel',
@@ -158,10 +158,12 @@ const dark = (m, x, y) => m.d[y * m.w + x] === 0;
 async function reencode(r) {
   const base = { withQuietZones: false };
   const same = (w) => w.symbol && w.symbol.width === r.symbol.width && w.symbol.height === r.symbol.height;
-  const inputs = [r.text, r.bytes];
+  const gs1 = r.contentType === 'GS1';
+  const inputs = gs1 ? [r.text] : [r.text, r.bytes];
+  const g = gs1 ? 'gs1,' : '';
   if (r.format === 'QRCode') {
     let ext = {}; try { ext = JSON.parse(r.extra || '{}'); } catch {}
-    const o = `ecLevel=${r.ecLevel},version=${r.version}` + (ext.DataMask !== undefined ? `,dataMask=${ext.DataMask}` : '');
+    const o = `${g}ecLevel=${r.ecLevel},version=${r.version}` + (ext.DataMask !== undefined ? `,dataMask=${ext.DataMask}` : '');
     for (const inp of inputs) {
       const w = await Z.writeBarcode(inp, { ...base, format: 'QRCode', options: o });
       if (!w.error && same(w)) return mat(w.symbol);
@@ -169,7 +171,7 @@ async function reencode(r) {
   } else if (r.format === 'DataMatrix') {
     for (const inp of inputs) {
       for (let v = 1; v <= 48; v++) {
-        const w = await Z.writeBarcode(inp, { ...base, format: 'DataMatrix', options: 'version=' + v });
+        const w = await Z.writeBarcode(inp, { ...base, format: 'DataMatrix', options: g + 'version=' + v });
         if (!w.error && same(w)) return mat(w.symbol);
       }
     }
@@ -187,16 +189,34 @@ async function show(r, count, my) {
   current = { fmt: kind, text: r.text, sampled, clean, bytes: r.bytes };
   $('optPhotoModules').checked = !clean;
   $('optPhotoModules').disabled = !clean;
+  const gs1 = r.contentType === 'GS1' ? parseGS1(r.text) : null;
   const renderInfo = () => {
     const cmp = !clean ? t('cleanNA') : diff === 0 ? t('identical') : t('differs', diff, clean.d.length);
     const rows = [[t('iType'), kind], [t('iSize'), `${sampled.w} × ${sampled.h} ${t('modUnit')}`]];
     if (r.format === 'QRCode') rows.push([t('iVerEC'), `${r.version} / ${r.ecLevel}`]);
     if (r.format === 'DataMatrix') rows.push([t('iSymbol'), r.version]);
+    if (gs1) rows.push([t('iFormat'), t('gs1Fmt', gs1.length)]);
     rows.push([t('iModules'), cmp]);
     if (count > 1) rows.push([t('iNote'), t('multi', count)]);
     $('info').replaceChildren(...rows.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
   };
-  rerender = rerender.filter((f) => !f.isInfo); renderInfo.isInfo = true; rerender.push(renderInfo); renderInfo();
+  const renderGS1 = () => {
+    $('gs1').hidden = !gs1;
+    if (!gs1) { $('gs1List').replaceChildren(); return; }
+    $('gs1List').replaceChildren(...gs1.map((it) => {
+      const row = document.createElement('div'); row.className = 'ai';
+      const head = document.createElement('div'); head.className = 'ai-h';
+      const code = document.createElement('code'); code.textContent = it.ai;
+      head.append(code, ' ' + (it.name || t('gs1Unknown')));
+      const val = document.createElement('div'); val.className = 'ai-v'; val.textContent = it.value;
+      row.append(head, val);
+      const extra = [it.pretty, it.note && t(it.note)].filter(Boolean).join(' · ');
+      if (extra) { const p = document.createElement('div'); p.className = 'ai-p' + (it.note === 'badcd' ? ' bad' : ''); p.textContent = extra; row.append(p); }
+      return row;
+    }));
+  };
+  const renderAll = () => { renderInfo(); renderGS1(); };
+  rerender = rerender.filter((f) => !f.isInfo); renderAll.isInfo = true; rerender.push(renderAll); renderAll();
   $('content').value = r.text;
   $('result').hidden = false;
   status(() => t('created'), 'ok');
@@ -263,7 +283,7 @@ function resetAll() {
   job++; // cancels a decode that is still running
   statusFn = null; $('status').textContent = ''; $('status').className = '';
   const p = $('photo'); p.hidden = true; p.width = p.height = 0; $('photoCap').hidden = true;
-  $('result').hidden = true; $('info').replaceChildren(); $('content').value = '';
+  $('result').hidden = true; $('info').replaceChildren(); $('gs1').hidden = true; $('content').value = '';
   $('optPhotoModules').checked = false; $('optPhotoModules').disabled = false;
   rerender = rerender.filter((f) => !f.isInfo);
   current = null;

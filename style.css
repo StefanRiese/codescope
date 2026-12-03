@@ -61,3 +61,9 @@ body.modal{overflow:hidden}
 .head-actions{display:flex;gap:8px;flex:none}
 .icon-btn:disabled{opacity:.35;cursor:default}
 .linkbtn{display:flex;width:fit-content;min-width:60%;margin:8px auto 0;padding:14px 28px;text-decoration:none}
+#gs1 h3{margin:.8em 0 .4em}
+.ai{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px;background:var(--bg)}
+.ai-h{color:var(--mut);font-size:.82rem}
+.ai-h code{background:var(--acc);color:#fff;border-radius:5px;padding:1px 6px;font-weight:700;margin-right:4px}
+.ai-v{font:600 1rem ui-monospace,monospace;word-break:break-all;margin-top:2px}
+.ai-p{color:var(--mut);font-size:.85rem}.ai-p.bad{color:#f87171}

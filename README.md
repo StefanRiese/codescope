@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=0.5.1" width="128" alt="Code Recreator icon">
+  <img src="icons/icon-192.png?v=0.6.0" width="128" alt="Code Recreator icon">
 </p>
 
 <h1 align="center">Code Recreator</h1>
@@ -47,6 +47,10 @@ Use the icons in the header: the circular arrow resets the screen (clears photo 
 2. From the decoded content, symbol version, EC level and mask pattern (QR) / symbol size (DataMatrix), the code is **re-encoded**, which gives a clean, damage-free symbol.
 3. The app compares the result with the modules sampled from the photo and tells you if they are identical. If a clean re-encode isn't possible, or you tick *Use modules exactly as sampled from the photo*, the sampled modules are used.
 4. The module matrix is rendered to PNG/JPEG (canvas) or SVG (vector paths).
+
+### GS1 codes
+
+If the code is a GS1 symbol (GS1 DataMatrix, GS1 QR), the content is split into its **application identifiers**. Each one is listed with its meaning and value, plus an interpretation where it makes sense: dates (`271231` → 2027-12-31), measurements (`3103` + `000750` → 0.750 kg), prices, and the check digit of GTIN / SSCC / GLN. The AI names are the standard GS1 English terms. GS1 codes are re-encoded as GS1 (FNC1), so the recreated modules stay identical.
 
 ### Limitations
 - Only QR (Model 2, Micro QR) and DataMatrix are supported.
