@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -13,12 +13,14 @@ const APP_URL = 'https://stefanriese.github.io/codescope/';
 /* ---------- i18n ---------- */
 const STR = {
   en: {
-    tagline: 'Inspect, verify and recreate QR / DataMatrix codes', settings: 'Settings', back: 'Back', reset: 'Reset',
+    tagline: 'Inspect, verify and recreate QR codes and barcodes', settings: 'Settings', back: 'Back', reset: 'Reset',
     takePhoto: 'Take photo', library: 'Photo library',
     hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)', savePhoto: 'Save photo to Photos',
     result: 'Result', content: 'Content', gs1Title: 'GS1 application identifiers', gs1Unknown: 'Unknown application identifier', okcd: 'check digit OK',
     ruKey: 'Verification key (crypto tail)', ruSig: 'Verification code / crypto signature (crypto tail)', ruShort: 'Verification code (short crypto tail)',
     gs1Dl: (n) => `GS1 Digital Link (${n} application identifiers)`, iDlOther: 'Other parameters', eDlQual: (a, k) => `AI ${a} is not a valid qualifier of key ${k}`, eDlOrder: (a) => `Qualifier ${a} is in the wrong order in the path`, eDlKeyQuery: (a) => `Key AI ${a} does not belong in the query string`, eDlQualQuery: (a) => `Qualifier ${a} must be in the path, not in the query string`, eDlDup: (a) => `AI ${a} appears more than once`,
+    reOnly: 'Re-encoded from the content (this symbology gives no module data to compare with the photo)', noRecreate: 'The content was read but this symbol cannot be recreated.', iEC: 'Error correction',
+    codeTypes: 'Code types', codeTypesHint: 'Only the selected types are looked for in a photo. Everything is on by default.', allCodes: 'Select all', noneEnabled: 'No code type is selected. Turn some on in Settings.', notFoundHint: 'Some code types are turned off in Settings.',
     ruInfo: 'Russian marking code (Честный ЗНАК) – signature is not verified', iMarking: 'Marking', gs1FmtNoFlag: (n) => `GS1 element string without GS1 flag (${n} application identifiers)`,
     gs1Bad: (n, t) => `${n} of ${t} application identifiers do not conform to the GS1 syntax`, gs1Good: (t) => `All ${t} application identifiers conform to the GS1 syntax`, empty: '(empty)', gs1BadInfo: (n) => `${n} invalid`,
     eUnknown: 'Unknown application identifier (not in the GS1 syntax dictionary)', eLen: (f, e) => `Length ${f}, expected ${e}`, eChars: (c) => `Illegal characters: ${c}`,
@@ -36,7 +38,7 @@ const STR = {
     shareHint: 'DataMatrix code with the link to this web app. Note: the iPhone camera app does not read DataMatrix – scan it with this app.',
     footer: 'everything runs on your device, nothing is uploaded',
     checking: 'Checking…', upToDate: 'You have the latest version.', updateAvail: (v) => `Version ${v} is available.`, updateFail: 'Could not check (offline?).',
-    reading: 'Reading code…', notFound: 'No QR / DataMatrix code found. Try a sharper, closer photo with the whole code and some white margin.',
+    reading: 'Reading code…', notFound: 'No supported code found. Try a sharper, closer photo with the whole code and some white margin.',
     created: 'Code recreated ✓', copied: 'Content copied', copyManual: 'Select & copy manually',
     error: (m) => 'Error: ' + m,
     iType: 'Type', iSize: 'Size', iVerEC: 'Version / EC', iSymbol: 'Symbol', iModules: 'Modules', iNote: 'Note',
@@ -46,12 +48,14 @@ const STR = {
     multi: (n) => `${n} codes found, showing the first`,
   },
   de: {
-    tagline: 'QR-/DataMatrix-Codes prüfen und neu erzeugen', settings: 'Einstellungen', back: 'Zurück', reset: 'Zurücksetzen',
+    tagline: 'QR-Codes und Barcodes prüfen und neu erzeugen', settings: 'Einstellungen', back: 'Zurück', reset: 'Zurücksetzen',
     takePhoto: 'Foto aufnehmen', library: 'Fotomediathek',
     hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)', savePhoto: 'Foto in Fotos sichern',
     result: 'Ergebnis', content: 'Inhalt', gs1Title: 'GS1-Datenbezeichner (AI)', gs1Unknown: 'Unbekannter Datenbezeichner', okcd: 'Prüfziffer korrekt',
     ruKey: 'Prüfschlüssel (Krypto-Teil)', ruSig: 'Prüfcode / kryptografische Signatur (Krypto-Teil)', ruShort: 'Prüfcode (kurzer Krypto-Teil)',
     gs1Dl: (n) => `GS1 Digital Link (${n} Datenbezeichner)`, iDlOther: 'Weitere Parameter', eDlQual: (a, k) => `AI ${a} ist kein gültiges Qualifier-Merkmal von Schlüssel ${k}`, eDlOrder: (a) => `Qualifier ${a} steht im Pfad in der falschen Reihenfolge`, eDlKeyQuery: (a) => `Schlüssel-AI ${a} gehört nicht in den Query-String`, eDlQualQuery: (a) => `Qualifier ${a} muss im Pfad stehen, nicht im Query-String`, eDlDup: (a) => `AI ${a} kommt mehrfach vor`,
+    reOnly: 'Aus dem Inhalt neu erzeugt (diese Codeart liefert keine Moduldaten zum Vergleich mit dem Foto)', noRecreate: 'Der Inhalt wurde gelesen, der Code kann aber nicht nachgebaut werden.', iEC: 'Fehlerkorrektur',
+    codeTypes: 'Codearten', codeTypesHint: 'Im Foto wird nur nach den ausgewählten Arten gesucht. Standardmäßig ist alles aktiv.', allCodes: 'Alle auswählen', noneEnabled: 'Keine Codeart ausgewählt. Aktiviere welche in den Einstellungen.', notFoundHint: 'Einige Codearten sind in den Einstellungen ausgeschaltet.',
     ruInfo: 'Russischer Kennzeichnungscode (Честный ЗНАК) – Signatur wird nicht geprüft', iMarking: 'Kennzeichnung', gs1FmtNoFlag: (n) => `GS1-Elementstring ohne GS1-Kennung (${n} Datenbezeichner)`,
     gs1Bad: (n, t) => `${n} von ${t} Datenbezeichnern entsprechen nicht der GS1-Syntax`, gs1Good: (t) => `Alle ${t} Datenbezeichner entsprechen der GS1-Syntax`, empty: '(leer)', gs1BadInfo: (n) => `${n} ungültig`,
     eUnknown: 'Unbekannter Datenbezeichner (nicht im GS1-Syntaxverzeichnis)', eLen: (f, e) => `Länge ${f}, erwartet ${e}`, eChars: (c) => `Ungültige Zeichen: ${c}`,
@@ -69,7 +73,7 @@ const STR = {
     shareHint: 'DataMatrix-Code mit dem Link zu dieser Web-App. Hinweis: Die iPhone-Kamera liest keine DataMatrix-Codes – scanne ihn mit dieser App.',
     footer: 'alles läuft auf deinem Gerät, nichts wird hochgeladen',
     checking: 'Prüfe…', upToDate: 'Du hast die neueste Version.', updateAvail: (v) => `Version ${v} ist verfügbar.`, updateFail: 'Prüfung nicht möglich (offline?).',
-    reading: 'Code wird gelesen…', notFound: 'Kein QR-/DataMatrix-Code gefunden. Versuche ein schärferes, näheres Foto mit dem ganzen Code und etwas weißem Rand.',
+    reading: 'Code wird gelesen…', notFound: 'Kein unterstützter Code gefunden. Versuche ein schärferes, näheres Foto mit dem ganzen Code und etwas weißem Rand.',
     created: 'Code nachgebaut ✓', copied: 'Inhalt kopiert', copyManual: 'Bitte manuell markieren und kopieren',
     error: (m) => 'Fehler: ' + m,
     iType: 'Typ', iSize: 'Größe', iVerEC: 'Version / EC', iSymbol: 'Symbol', iModules: 'Module', iNote: 'Hinweis',
@@ -133,14 +137,29 @@ async function toImageData(blob, maxDim) {
   return ctx.getImageData(0, 0, c.width, c.height);
 }
 
+/* Code types the user can switch on / off in Settings (default: all). pass 1 = 2D matrix codes (tried first). */
+const CODE_GROUPS = [
+  { id: 'qr', name: 'QR Code', formats: ['QRCode'], pass: 1 }, { id: 'microqr', name: 'Micro QR', formats: ['MicroQRCode'], pass: 1 },
+  { id: 'dm', name: 'DataMatrix', formats: ['DataMatrix'], pass: 1 }, { id: 'aztec', name: 'Aztec', formats: ['Aztec'], pass: 2 },
+  { id: 'pdf417', name: 'PDF417', formats: ['PDF417'], pass: 2 }, { id: 'eanupc', name: 'EAN / UPC', formats: ['EAN13', 'EAN8', 'UPCA', 'UPCE'], pass: 2 },
+  { id: 'c128', name: 'Code 128 / GS1-128', formats: ['Code128'], pass: 2 }, { id: 'c39', name: 'Code 39', formats: ['Code39'], pass: 2 },
+  { id: 'c93', name: 'Code 93', formats: ['Code93'], pass: 2 }, { id: 'itf', name: 'ITF', formats: ['ITF'], pass: 2 },
+  { id: 'codabar', name: 'Codabar', formats: ['Codabar'], pass: 2 }, { id: 'databar', name: 'GS1 DataBar', formats: ['DataBar', 'DataBarLimited', 'DataBarExpanded'], pass: 2 },
+];
+let codesOff = new Set((() => { try { return JSON.parse(store.get('codesOff') || '[]'); } catch { return []; } })()); // stores the disabled ones: new types default to on
+const enabledFormats = (pass) => CODE_GROUPS.filter((g) => g.pass === pass && !codesOff.has(g.id)).flatMap((g) => g.formats);
+
 async function decode(blob) {
-  const opts = { formats: ['QRCode', 'MicroQRCode', 'DataMatrix'], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 4 };
+  const base = { tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 4 };
+  // 2D matrix codes first; the other symbologies only when none is found (avoids false hits of linear readers in noise)
+  const passes = [enabledFormats(1), enabledFormats(2)].filter((f) => f.length);
   let first = null;
-  for (const dim of [2400, 1400, 800]) {
+  if (!passes.length) return { res: [], img: await toImageData(blob, 800), none: true };
+  for (const formats of passes) for (const dim of [2400, 1400, 800]) {
     const img = await toImageData(blob, dim);
     first ??= img;
     for (const binarizer of ['LocalAverage', 'GlobalHistogram']) {
-      const res = (await Z.readBarcodes(img, { ...opts, binarizer })).filter((r) => r.isValid);
+      const res = (await Z.readBarcodes(img, { ...base, formats, binarizer })).filter((r) => r.isValid);
       if (res.length) return { res, img };
     }
   }
@@ -167,25 +186,26 @@ async function processBlob(blob, fromCamera = false) {
   $('result').hidden = true; $('photo').hidden = true; $('photoCap').hidden = true; $('btnSavePhoto').hidden = true;
   status(() => t('reading'));
   try {
-    const { res: results, img } = await decode(blob);
+    const { res: results, img, none } = await decode(blob);
     if (my !== job) return; // reset or newer image in the meantime
     if (img) showPhoto(img, results[0]?.position);
-    if (!results.length) { status(() => t('notFound'), 'err'); return; }
+    if (!results.length) { status(() => none ? t('noneEnabled') : t('notFound') + (codesOff.size ? ' ' + t('notFoundHint') : ''), 'err'); return; }
     await show(results[0], results.length, my);
   } catch (err) { console.error(err); status(() => t('error', err.message), 'err'); }
 }
 
 /* ---------- re-encode ---------- */
 async function show(r, count, my) {
-  const sampled = mat(r.symbol);
+  const sampled = r.symbol && r.symbol.width ? mat(r.symbol) : null; // linear codes and PDF417: no module matrix from the decoder
   const clean = await reencode(Z, r);
   if (my !== job) return;
-  const kind = r.format === 'DataMatrix' ? 'DataMatrix' : r.format === 'MicroQRCode' ? 'Micro QR' : 'QR Code';
+  if (!sampled && !clean) { status(() => t('noRecreate'), 'err'); return; }
+  const kind = KIND[r.format] || r.format;
   let diff = null;
-  if (clean) { diff = 0; for (let i = 0; i < clean.d.length; i++) if ((clean.d[i] === 0) !== (sampled.d[i] === 0)) diff++; }
-  current = { fmt: kind, text: r.text, sampled, clean, bytes: r.bytes };
+  if (clean && sampled) { diff = 0; for (let i = 0; i < clean.d.length; i++) if ((clean.d[i] === 0) !== (sampled.d[i] === 0)) diff++; }
+  current = { fmt: kind, text: r.text, sampled, clean, bytes: r.bytes, linear: isLinear(r.format) };
   $('optPhotoModules').checked = !clean;
-  $('optPhotoModules').disabled = !clean;
+  $('optPhotoModules').disabled = !clean || !sampled;
   let gs1 = null, gs1Flag = true, displayText = r.text;
   if (r.contentType === 'GS1') gs1 = parseGS1(r.text);
   else if ((gs1 = gs1DigitalLinkItems(r.text))) { /* GS1 Digital Link: the URL stays the content */ }
@@ -197,10 +217,12 @@ async function show(r, count, my) {
   current.text = displayText;
   const gs1Bad = gs1 ? gs1.filter((it) => !it.ok).length : 0;
   const renderInfo = () => {
-    const cmp = !clean ? t('cleanNA') : diff === 0 ? t('identical') : t('differs', diff, clean.d.length);
-    const rows = [[t('iType'), kind], [t('iSize'), `${sampled.w} × ${sampled.h} ${t('modUnit')}`]];
+    const cmp = !sampled ? t('reOnly') : !clean ? t('cleanNA') : diff === 0 ? t('identical') : t('differs', diff, clean.d.length);
+    const rows = [[t('iType'), kind], [t('iSize'), current.linear ? `${(sampled || clean).w} ${t('modUnit')}` : `${(sampled || clean).w} × ${(sampled || clean).h} ${t('modUnit')}`]];
     if (r.format === 'QRCode') rows.push([t('iVerEC'), `${r.version} / ${r.ecLevel}`]);
     if (r.format === 'DataMatrix') rows.push([t('iSymbol'), r.version]);
+    if (r.format === 'Aztec') rows.push([t('iVerEC'), `${r.version} / ${r.ecLevel}`]);
+    if (r.format === 'PDF417') rows.push([t('iEC'), r.ecLevel]);
     if (gs1 && gs1.dl) rows.push([t('iFormat'), t('gs1Dl', gs1.length) + (gs1Bad ? ' – ' + t('gs1BadInfo', gs1Bad) : '')]);
     else if (gs1) rows.push([t('iFormat'), (gs1Flag ? t('gs1Fmt', gs1.length) : t('gs1FmtNoFlag', gs1.length)) + (gs1Bad ? ' – ' + t('gs1BadInfo', gs1Bad) : '')]);
     if (gs1 && gs1.dl && gs1.dl.other.length) rows.push([t('iDlOther'), gs1.dl.other.map(([k, v]) => k + '=' + v).join(' · ')]);
@@ -247,7 +269,8 @@ async function show(r, count, my) {
 
 /* ---------- render / export ---------- */
 const activeMatrix = () => ($('optPhotoModules').checked || !current.clean ? current.sampled : current.clean);
-const quiet = () => +$('optQuiet').value;
+const quiet = () => Math.max(+$('optQuiet').value, current && current.linear ? 10 : 0); // linear codes need a wide quiet zone
+const KIND = { QRCode: 'QR Code', MicroQRCode: 'Micro QR', DataMatrix: 'DataMatrix', Aztec: 'Aztec', PDF417: 'PDF417', EAN13: 'EAN-13', EAN8: 'EAN-8', UPCA: 'UPC-A', UPCE: 'UPC-E', Code128: 'Code 128', Code39: 'Code 39', Code93: 'Code 93', ITF: 'ITF', Codabar: 'Codabar', DataBar: 'GS1 DataBar', DataBarOmni: 'GS1 DataBar', DataBarLimited: 'GS1 DataBar Limited', DataBarLtd: 'GS1 DataBar Limited', DataBarExpanded: 'GS1 DataBar Expanded', DataBarExp: 'GS1 DataBar Expanded' };
 
 function drawCanvas(canvas, m, scale, q) {
   canvas.width = (m.w + 2 * q) * scale; canvas.height = (m.h + 2 * q) * scale;
@@ -339,6 +362,18 @@ async function drawAppCode() {
   drawCanvas($('appCode'), mat(w.symbol), 12, 4);
   appCodeDrawn = true;
 }
+/* settings: code types */
+function renderCodeTypes() {
+  $('codeTypes').replaceChildren(...CODE_GROUPS.map((g) => {
+    const l = document.createElement('label'), c = document.createElement('input'), sp = document.createElement('span');
+    l.className = 'check'; c.type = 'checkbox'; c.id = 'ct-' + g.id; c.checked = !codesOff.has(g.id); sp.textContent = g.name;
+    c.addEventListener('change', () => { c.checked ? codesOff.delete(g.id) : codesOff.add(g.id); store.set('codesOff', codesOff.size ? JSON.stringify([...codesOff]) : null); });
+    l.append(c, ' ', sp); return l;
+  }));
+}
+renderCodeTypes();
+$('btnAllCodes').addEventListener('click', () => { codesOff.clear(); store.set('codesOff', null); renderCodeTypes(); });
+
 function openSettings() { sheet.hidden = false; document.body.classList.add('modal'); $('settingsBody').scrollTop = 0; $('btnSetClose').focus(); drawAppCode(); if (!updState) checkUpdate(); }
 function closeSettings() { sheet.hidden = true; document.body.classList.remove('modal'); $('btnSettings').focus(); }
 $('btnSettings').addEventListener('click', openSettings);

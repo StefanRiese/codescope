@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=1.0.0" width="128" alt="Codescope icon">
+  <img src="icons/icon-192.png?v=1.1.0" width="128" alt="Codescope icon">
 </p>
 
 <h1 align="center">Codescope</h1>
@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android%20%7C%20desktop-lightgrey" alt="Platforms">
 </p>
 
-**Codescope** looks inside QR and DataMatrix codes. Take a **photo of a code** and it decodes the content, checks GS1 data (application identifiers, Digital Link, Russian marking codes) against the official standard, and recreates a clean digital copy – same content, same modules – as **PNG, JPEG or SVG**.
+**Codescope** looks inside QR codes, DataMatrix and other barcodes. Take a **photo of a code** and it decodes the content, checks GS1 data (application identifiers, Digital Link, Russian marking codes) against the official standard, and recreates a clean digital copy – same content, same modules – as **PNG, JPEG or SVG**.
 Built for the iPhone, runs entirely in the browser. No server, no upload.
 
 **Live app:** https://stefanriese.github.io/codescope/
@@ -37,10 +37,20 @@ Built for the iPhone, runs entirely in the browser. No server, no upload.
 Use the icons in the header: the circular arrow resets the screen (clears photo and result), the gear opens the settings:
 
 - **Language:** automatic, English or Deutsch
+- **Code types:** choose which types are looked for in a photo (everything is on by default). See *Supported codes* below
 - **Appearance:** automatic, light or dark
 - **Updates:** shows the installed version, checks GitHub for a newer one (a red dot on the gear appears automatically) and updates with one tap
 - **GitHub:** link to this repository
 - **Share this app:** DataMatrix code with the link to the web app. The iPhone camera app doesn't read DataMatrix, so scan it with this app
+
+## Supported codes
+
+| Type | Content | Modules / bars |
+| --- | --- | --- |
+| QR Code, Micro QR, DataMatrix, Aztec | decoded | compared module by module with the photo, so you can see that the copy is identical |
+| PDF417, EAN-13/8, UPC-A/E, Code 128 (incl. GS1-128), Code 39, Code 93, ITF, Codabar, GS1 DataBar (Omni, Limited, Expanded) | decoded | re-encoded from the content; the decoder gives no bar data to compare with the photo, and the result card says so |
+
+Linear codes get at least 10 modules of quiet zone in the export. 2D matrix codes are tried first, the other types only when no matrix code is found. GS1 content (GS1-128, GS1 DataBar, GS1 DataMatrix / QR, Digital Link) gets the same application identifier analysis.
 
 ## How it works
 
@@ -70,7 +80,8 @@ The AI table (541 AIs with format, length and character set) and the ISO 3166 / 
 Not checked (validators of the dictionary that are not ported): GS1 company prefix length (`gcppos`), latitude/longitude, coupon formats, import index, package type, media type, position in sequence, hyphen. Rules between AIs (required / excluded combinations) are not evaluated either, because they apply to the combined data of all barcodes on an item, not to one symbol. The AI names are descriptive English terms based on the official titles.
 
 ### Limitations
-- Only QR (Model 2, Micro QR) and DataMatrix are supported.
+- Not supported: MaxiCode, Han Xin, stacked or 2D-composite DataBar, Code 11, MSI, Pharmacode, postal codes.
+- Linear codes and PDF417 are recreated from their content with default settings (code set, error-correction level); the original encoder's choices can't be read from the photo.
 - Re-encoding reproduces the original encoder's choices only when the content is encoded the standard way. If the modules differ from the photo (reported in the result card), the content is still correct, so the copy scans the same.
 - Unusual GS1/FNC1 structures in DataMatrix may fall back to the sampled modules.
 - Very low-resolution or heavily damaged photos may not decode – take a sharper photo with a white margin around the code.

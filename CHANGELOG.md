@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [1.1.0] - 2026-12-03
+
+### Added
+- **More code types:** Aztec, PDF417, EAN-13, EAN-8, UPC-A, UPC-E, Code 128 (including GS1-128), Code 39, Code 93, ITF, Codabar and GS1 DataBar (Omni, Limited, Expanded). GS1-128 and GS1 DataBar content gets the full application identifier check. Aztec is compared module by module with the photo; the other types are re-encoded from the content (the result card says no comparison is possible). Linear codes are exported with at least 10 modules of quiet zone.
+- **Settings → Code types:** choose which code types are looked for in a photo. Everything is on by default; the choice is remembered. When nothing is found and some types are off, the message points to the setting.
+- Dependabot keeps GitHub Actions and the dev dependencies up to date (weekly).
+
+### Changed
+- 2D matrix codes (QR, Micro QR, DataMatrix) are searched first; Aztec, PDF417 and the linear types only when none is found, so linear readers can't misfire on noise.
+- New tagline: "Inspect, verify and recreate QR codes and barcodes".
+
 ## [1.0.0] - 2026-12-03
 
 ### Changed

@@ -93,3 +93,44 @@ test('GS1 Digital Link QR is reproduced as plain URL text', async () => {
   assert.equal(r.contentType, 'Text');
   assert.equal(app.gs1DigitalLinkItems(r.text).length, 4);
 });
+
+/* ---------- other symbologies ---------- */
+async function readBack(format, text, writerOptions = {}, scale = 4, quiet = 10) {
+  const w = await Z.writeBarcode(text, { format, withQuietZones: false, ...writerOptions });
+  assert.ok(!w.error, w.error);
+  const [r] = await Z.readBarcodes(toImage(w.symbol, scale, quiet), { formats: [format], tryHarder: true });
+  assert.ok(r, format + ' not decoded');
+  return { w, r, m: await app.reencode(Z, r) };
+}
+
+test('linear barcodes: content is read and re-encoded to the same bars', async () => {
+  const cases = [['EAN13', '5901234123457'], ['EAN8', '96385074'], ['UPCA', '036000291452'], ['UPCE', '01234565'], ['Code128', 'Hello-128'], ['Code39', 'CODE39'], ['Code93', 'CODE93'], ['ITF', '12345678'], ['Codabar', 'A12345B'], ['DataBar', '0950110153000'], ['DataBarLimited', '0950110153000'], ['DataBarExpanded', '(01)09501101530003(3103)000750']];
+  for (const [format, text] of cases) {
+    const { w, m } = await readBack(format, text, format === 'DataBarExpanded' ? { options: 'gs1' } : {});
+    assert.ok(m, format + ': no re-encode');
+    assert.ok(m.w === w.symbol.width && same(m.d, w.symbol.data), format + ': bars differ');
+  }
+});
+
+test('GS1-128 is re-encoded as GS1 and keeps its application identifiers', async () => {
+  const { w, r, m } = await readBack('Code128', '(01)09501101530003(10)AB-1(21)SN7', { options: 'gs1' });
+  assert.equal(r.contentType, 'GS1');
+  assert.ok(same(m.d, w.symbol.data));
+  assert.ok(app.parseGS1(r.text).every((i) => i.ok));
+});
+
+test('PDF417: content is read and re-encoded', async () => {
+  const { w, m } = await readBack('PDF417', 'PDF417 sample text 0123456789', {}, 3, 4);
+  assert.ok(m && m.w === w.symbol.width && same(m.d, w.symbol.data));
+});
+
+test('Aztec: every compact and full size is reproduced module for module', async () => {
+  for (const [v, text] of [[1, 'A'], [2, 'Aztec text 123'], [4, 'x'.repeat(40)], [8, 'y'.repeat(80)]]) {
+    const w0 = await Z.writeBarcode(text, { format: 'Aztec', withQuietZones: false, options: `version=${v}` });
+    assert.ok(!w0.error, w0.error);
+    const [r] = await Z.readBarcodes(toImage(w0.symbol, 8, 4), { formats: ['Aztec'], tryHarder: true });
+    assert.ok(r, 'Aztec v' + v + ' not decoded');
+    const m = await app.reencode(Z, r);
+    assert.ok(m && m.w === w0.symbol.width && same(m.d, w0.symbol.data), 'Aztec v' + v + ' differs');
+  }
+});

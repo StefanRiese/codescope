@@ -31,13 +31,13 @@ async function open(opts = {}) {
 const done = async ({ context, errors }) => { await context.close(); assert.deepEqual(errors, [], 'no JavaScript errors'); };
 
 /* a synthetic "photo": the code skewed and rotated on grey paper, with noise, as JPEG */
-async function photo(page, format, text, options = '') {
-  const b64 = await page.evaluate(async ({ format, text, options }) => {
+async function photo(page, format, text, options = '', S = 10, tilt = 1) {
+  const b64 = await page.evaluate(async ({ format, text, options, S, tilt }) => {
     const w = await ZXingWASM.writeBarcode(text, { format, withQuietZones: false, options });
-    const S = 10, Q = 4, W = (w.symbol.width + 2 * Q) * S, H = (w.symbol.height + 2 * Q) * S;
+    const Q = /Code|EAN|UPC|ITF|Codabar|DataBar/.test(format) ? 12 : 4, W = (w.symbol.width + 2 * Q) * S, H = (w.symbol.height + 2 * Q) * S;
     const c = document.createElement('canvas'); c.width = 1400; c.height = 1000;
     const ctx = c.getContext('2d'); ctx.fillStyle = '#999'; ctx.fillRect(0, 0, 1400, 1000);
-    ctx.translate(250, 120); ctx.transform(1, 0.12, -0.08, 1, 0, 0); ctx.rotate(0.05);
+    ctx.translate(250, 120); ctx.transform(1, 0.12 * tilt, -0.08 * tilt, 1, 0, 0); ctx.rotate(0.05 * tilt);
     ctx.fillStyle = '#ececec'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#262626';
     for (let y = 0; y < w.symbol.height; y++) for (let x = 0; x < w.symbol.width; x++) if (w.symbol.data[y * w.symbol.width + x] === 0) ctx.fillRect((x + Q) * S, (y + Q) * S, S, S);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -46,10 +46,10 @@ async function photo(page, format, text, options = '') {
     for (let i = 0; i < id.data.length; i += 4) { const n = (rnd() - 0.5) * 24; id.data[i] += n; id.data[i + 1] += n; id.data[i + 2] += n; }
     ctx.putImageData(id, 0, 0);
     return c.toDataURL('image/jpeg', 0.85).split(',')[1];
-  }, { format, text, options });
+  }, { format, text, options, S, tilt });
   return { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(b64, 'base64') };
 }
-const load = async (page, file, input = '#inPhoto') => { await page.setInputFiles(input, file); await page.waitForSelector('#status.ok, #status.err', { timeout: 30000 }); };
+const load = async (page, file, input = '#inPhoto') => { await page.evaluate(() => { document.getElementById('status').className = ''; }); await page.setInputFiles(input, file); await page.waitForSelector('#status.ok, #status.err', { timeout: 30000 }); };
 const text = (page, sel) => page.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').trim());
 const visible = (page, sel) => page.$eval(sel, (e) => !e.hidden);
 
@@ -109,6 +109,60 @@ test('GS1 DataMatrix: application identifiers listed, all conform', async () => 
   const t = await text(page, '#gs1List');
   assert.match(t, /2027-12-31/); assert.match(t, /0\.750 kg/); assert.match(t, /check digit OK/);
   assert.match(await text(page, '#info'), /GS1 \(5 application identifiers\).*Identical to the photo/);
+  await done(s);
+});
+
+test('barcodes: EAN-13, Code 128 and PDF417 are read and recreated', async () => {
+  for (const [fmt, content, re, S] of [['EAN13', '5901234123457', /EAN-13.*95 modules.*Re-encoded from the content/, 6], ['Code128', 'Codescope-128', /Code 128/, 5], ['PDF417', 'PDF417 sample for Codescope', /PDF417/, 5]]) {
+    const s = await open(); const { page } = s;
+    await load(page, await photo(page, fmt, content, '', S, 0.2)); // linear codes: gentle tilt only
+    assert.equal(await page.inputValue('#content'), content, fmt);
+    assert.match(await text(page, '#info'), re, fmt);
+    assert.equal(await page.$eval('#optPhotoModules', (e) => e.disabled), true, 'no photo modules to compare');
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-fmt=svg]')]);
+    assert.match(dl.suggestedFilename(), /\.svg$/);
+    await done(s);
+  }
+});
+
+test('Aztec: read and matched module for module', async () => {
+  const s = await open(); const { page } = s;
+  await load(page, await photo(page, 'Aztec', 'Aztec code from a photo', '', 12));
+  assert.equal(await page.inputValue('#content'), 'Aztec code from a photo');
+  assert.match(await text(page, '#info'), /Aztec.*Identical to the photo/);
+  await done(s);
+});
+
+test('settings: code types can be switched off, are remembered, and default to all on', async () => {
+  const s = await open(); const { page } = s;
+  await page.click('#btnSettings');
+  assert.equal(await page.$$eval('#codeTypes input:checked', (a) => a.length), await page.$$eval('#codeTypes input', (a) => a.length), 'all on by default');
+  assert.ok((await page.$$('#codeTypes input')).length >= 12);
+  await page.uncheck('#ct-qr'); await page.click('#btnSetClose');
+  await load(page, await photo(page, 'QRCode', 'switched off', 'ecLevel=M'));
+  assert.equal(await page.$eval('#status', (e) => e.className), 'err');
+  assert.match(await text(page, '#status'), /turned off in Settings/);
+  assert.equal(await visible(page, '#result'), false);
+  await page.reload();                       // remembered
+  await page.click('#btnSettings');
+  assert.equal(await page.isChecked('#ct-qr'), false); assert.equal(await page.isChecked('#ct-dm'), true);
+  await load(page, await photo(page, 'DataMatrix', 'still on'));   // other types keep working
+  assert.equal(await page.inputValue('#content'), 'still on');
+  await page.click('#btnAllCodes');
+  assert.equal(await page.$$eval('#codeTypes input:checked', (a) => a.length), await page.$$eval('#codeTypes input', (a) => a.length));
+  await page.click('#btnSetClose');
+  await load(page, await photo(page, 'QRCode', 'back on', 'ecLevel=M'));
+  assert.equal(await page.inputValue('#content'), 'back on');
+  await done(s);
+});
+
+test('settings: with every code type off, a clear message is shown', async () => {
+  const s = await open(); const { page } = s;
+  await page.click('#btnSettings');
+  for (const id of await page.$$eval('#codeTypes input', (a) => a.map((e) => e.id))) await page.uncheck('#' + id);
+  await page.click('#btnSetClose');
+  await load(page, await photo(page, 'QRCode', 'x', 'ecLevel=M'));
+  assert.match(await text(page, '#status'), /No code type is selected/);
   await done(s);
 });
 
@@ -179,7 +233,7 @@ test('language and theme are remembered', async () => {
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(5, 5, 5)');
   await page.reload();
-  assert.match(await text(page, '.title p'), /QR-\/DataMatrix-Codes prüfen/);
+  assert.match(await text(page, '.title p'), /QR-Codes und Barcodes prüfen/);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
   await done(s);
 });
