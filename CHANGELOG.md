@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.1.6] - 2026-12-03
+
+### Fixed
+- Updated icons sometimes did not show: the service worker now revalidates with the server on every load (bypassing the 10-minute Pages HTTP cache), and the README icon URL is versioned to bypass GitHub's image proxy cache.
+
 ## [0.1.5] - 2026-12-03
 
 ### Changed
