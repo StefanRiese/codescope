@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.7.0] - 2026-12-03
+
+### Added
+- **GS1 conformance check:** content that does not conform to the GS1 syntax is highlighted in red. Per application identifier the app checks the AI itself, length, character set, check digits (GTIN, SSCC, GLN, GRAI, GSRN, GMN, …), dates and times, ISO country / currency codes, piece-of-total, IBAN and more. The offending characters are marked, the reason is stated, and a banner shows how many identifiers are invalid.
+- **Save photo to Photos:** photos taken with "Take photo" can be saved with one tap (iOS share sheet → *Save Image*). The original full-resolution file is saved unchanged.
+- `tools/verify-gs1.mjs` checks the GS1 implementation against GS1's official dictionary and test vectors.
+
+### Changed
+- The GS1 data is now generated from GS1's official syntax dictionary, covering all 541 application identifiers (previously a hand-written subset). Measurement AIs only accept the decimals GS1 defines (for example `3106` is unknown).
+- Dates and times are interpreted for every AI that has them (for example 7007, 7011, 4324–4326, 7250/7251, 8008).
+
 ## [0.6.0] - 2026-12-03
 
 ### Added

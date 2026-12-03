@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -15,8 +15,16 @@ const STR = {
   en: {
     tagline: 'Photo of a QR / DataMatrix code → clean digital copy', settings: 'Settings', back: 'Back', reset: 'Reset',
     takePhoto: 'Take photo', library: 'Photo library',
-    hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)',
-    result: 'Result', content: 'Content', gs1Title: 'GS1 application identifiers', gs1Unknown: 'Unknown application identifier', okcd: 'check digit OK', badcd: 'check digit invalid', iFormat: 'Format', gs1Fmt: (n) => `GS1 (${n} application identifiers)`, copy: 'Copy content', export: 'Export', moduleSize: 'Module size', quietZone: 'Quiet zone',
+    hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)', savePhoto: 'Save photo to Photos',
+    result: 'Result', content: 'Content', gs1Title: 'GS1 application identifiers', gs1Unknown: 'Unknown application identifier', okcd: 'check digit OK',
+    gs1Bad: (n, t) => `${n} of ${t} application identifiers do not conform to the GS1 syntax`, gs1Good: (t) => `All ${t} application identifiers conform to the GS1 syntax`, empty: '(empty)', gs1BadInfo: (n) => `${n} invalid`,
+    eUnknown: 'Unknown application identifier (not in the GS1 syntax dictionary)', eLen: (f, e) => `Length ${f}, expected ${e}`, eChars: (c) => `Illegal characters: ${c}`,
+    eCsum: (x) => `Check digit incorrect (expected ${x})`, eCsumAlpha: 'Check characters incorrect', eDate: 'Not a valid date', eTime: 'Not a valid time',
+    eCountry: 'Not a valid ISO 3166 country code', eCountryA2: 'Not a valid ISO 3166 alpha-2 country code', eCurrency: 'Not a valid ISO 4217 currency code', eZero: 'Must be zero', eNonZero: 'Must not be zero',
+    ePiece: 'Invalid piece-of-total (piece must be 1…total)', eWinding: 'Invalid winding direction (0, 1 or 9)', eYesNo: 'Must be 0 or 1', eSex: 'Must be 0, 1, 2 or 9',
+    eNoZeroPrefix: 'Must not start with 0', eNeedNonDigit: 'Must contain at least one non-digit character', eIban: 'IBAN check failed', eEncoding: 'Invalid percent-encoding',
+    ePrefix: 'Data before the first application identifier', eNoAI: 'No GS1 application identifiers found in the content',
+    iFormat: 'Format', gs1Fmt: (n) => `GS1 (${n} application identifiers)`, copy: 'Copy content', export: 'Export', moduleSize: 'Module size', quietZone: 'Quiet zone',
     qNone: 'none', q1: '1 module', q2: '2 modules', q4: '4 modules',
     usePhoto: 'Use modules exactly as sampled from the photo (instead of clean re-encoding)',
     language: 'Language', auto: 'Automatic', appearance: 'Appearance', light: 'Light', dark: 'Dark',
@@ -37,8 +45,16 @@ const STR = {
   de: {
     tagline: 'Foto eines QR-/DataMatrix-Codes → saubere digitale Kopie', settings: 'Einstellungen', back: 'Zurück', reset: 'Zurücksetzen',
     takePhoto: 'Foto aufnehmen', library: 'Fotomediathek',
-    hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)',
-    result: 'Ergebnis', content: 'Inhalt', gs1Title: 'GS1-Datenbezeichner (AI)', gs1Unknown: 'Unbekannter Datenbezeichner', okcd: 'Prüfziffer korrekt', badcd: 'Prüfziffer ungültig', iFormat: 'Format', gs1Fmt: (n) => `GS1 (${n} Datenbezeichner)`, copy: 'Inhalt kopieren', export: 'Exportieren', moduleSize: 'Modulgröße', quietZone: 'Ruhezone',
+    hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)', savePhoto: 'Foto in Fotos sichern',
+    result: 'Ergebnis', content: 'Inhalt', gs1Title: 'GS1-Datenbezeichner (AI)', gs1Unknown: 'Unbekannter Datenbezeichner', okcd: 'Prüfziffer korrekt',
+    gs1Bad: (n, t) => `${n} von ${t} Datenbezeichnern entsprechen nicht der GS1-Syntax`, gs1Good: (t) => `Alle ${t} Datenbezeichner entsprechen der GS1-Syntax`, empty: '(leer)', gs1BadInfo: (n) => `${n} ungültig`,
+    eUnknown: 'Unbekannter Datenbezeichner (nicht im GS1-Syntaxverzeichnis)', eLen: (f, e) => `Länge ${f}, erwartet ${e}`, eChars: (c) => `Ungültige Zeichen: ${c}`,
+    eCsum: (x) => `Prüfziffer falsch (erwartet ${x})`, eCsumAlpha: 'Prüfzeichen falsch', eDate: 'Kein gültiges Datum', eTime: 'Keine gültige Uhrzeit',
+    eCountry: 'Kein gültiger ISO-3166-Ländercode', eCountryA2: 'Kein gültiger ISO-3166-Alpha-2-Ländercode', eCurrency: 'Kein gültiger ISO-4217-Währungscode', eZero: 'Muss 0 sein', eNonZero: 'Darf nicht 0 sein',
+    ePiece: 'Ungültige Stück-von-Gesamt-Angabe (Stück muss 1…Gesamt sein)', eWinding: 'Ungültige Wickelrichtung (0, 1 oder 9)', eYesNo: 'Muss 0 oder 1 sein', eSex: 'Muss 0, 1, 2 oder 9 sein',
+    eNoZeroPrefix: 'Darf nicht mit 0 beginnen', eNeedNonDigit: 'Muss mindestens ein Nicht-Ziffernzeichen enthalten', eIban: 'IBAN-Prüfsumme falsch', eEncoding: 'Ungültige Prozentkodierung',
+    ePrefix: 'Daten vor dem ersten Datenbezeichner', eNoAI: 'Keine GS1-Datenbezeichner im Inhalt gefunden',
+    iFormat: 'Format', gs1Fmt: (n) => `GS1 (${n} Datenbezeichner)`, copy: 'Inhalt kopieren', export: 'Exportieren', moduleSize: 'Modulgröße', quietZone: 'Ruhezone',
     qNone: 'keine', q1: '1 Modul', q2: '2 Module', q4: '4 Module',
     usePhoto: 'Module exakt wie im Foto erkannt verwenden (statt sauber neu zu kodieren)',
     language: 'Sprache', auto: 'Automatisch', appearance: 'Darstellung', light: 'Hell', dark: 'Dunkel',
@@ -87,7 +103,7 @@ rerender.push(() => { if (statusFn) $('status').textContent = statusFn(); });
 
 /* ---------- input ---------- */
 for (const id of ['inCapture', 'inPhoto']) {
-  $(id).addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) processBlob(f); });
+  $(id).addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) processBlob(f, id === 'inCapture'); });
 }
 addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('drag'); });
 addEventListener('dragleave', () => document.body.classList.remove('drag'));
@@ -134,13 +150,15 @@ function showPhoto(img, pos) {
     [pos.topLeft, pos.topRight, pos.bottomRight, pos.bottomLeft].forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.closePath(); ctx.stroke();
   }
-  c.hidden = false; $('photoCap').hidden = false; updateReset();
+  c.hidden = false; $('photoCap').hidden = false; $('btnSavePhoto').hidden = !capturedBlob; updateReset();
 }
 
 let job = 0;
-async function processBlob(blob) {
+let capturedBlob = null; // original photo taken with the camera (offered for saving to Photos)
+async function processBlob(blob, fromCamera = false) {
   const my = ++job;
-  $('result').hidden = true; $('photo').hidden = true; $('photoCap').hidden = true;
+  capturedBlob = fromCamera ? blob : null;
+  $('result').hidden = true; $('photo').hidden = true; $('photoCap').hidden = true; $('btnSavePhoto').hidden = true;
   status(() => t('reading'));
   try {
     const { res: results, img } = await decode(blob);
@@ -190,28 +208,41 @@ async function show(r, count, my) {
   $('optPhotoModules').checked = !clean;
   $('optPhotoModules').disabled = !clean;
   const gs1 = r.contentType === 'GS1' ? parseGS1(r.text) : null;
+  const gs1Bad = gs1 ? gs1.filter((it) => !it.ok).length : 0;
   const renderInfo = () => {
     const cmp = !clean ? t('cleanNA') : diff === 0 ? t('identical') : t('differs', diff, clean.d.length);
     const rows = [[t('iType'), kind], [t('iSize'), `${sampled.w} × ${sampled.h} ${t('modUnit')}`]];
     if (r.format === 'QRCode') rows.push([t('iVerEC'), `${r.version} / ${r.ecLevel}`]);
     if (r.format === 'DataMatrix') rows.push([t('iSymbol'), r.version]);
-    if (gs1) rows.push([t('iFormat'), t('gs1Fmt', gs1.length)]);
+    if (gs1) rows.push([t('iFormat'), t('gs1Fmt', gs1.length) + (gs1Bad ? ' – ' + t('gs1BadInfo', gs1Bad) : '')]);
     rows.push([t('iModules'), cmp]);
     if (count > 1) rows.push([t('iNote'), t('multi', count)]);
     $('info').replaceChildren(...rows.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
   };
   const renderGS1 = () => {
     $('gs1').hidden = !gs1;
+    $('content').classList.toggle('bad', !!gs1Bad);
     if (!gs1) { $('gs1List').replaceChildren(); return; }
-    $('gs1List').replaceChildren(...gs1.map((it) => {
-      const row = document.createElement('div'); row.className = 'ai';
-      const head = document.createElement('div'); head.className = 'ai-h';
-      const code = document.createElement('code'); code.textContent = it.ai;
-      head.append(code, ' ' + (it.name || t('gs1Unknown')));
-      const val = document.createElement('div'); val.className = 'ai-v'; val.textContent = it.value;
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+    const banner = mk('div', 'gs1-banner ' + (gs1Bad ? 'bad' : 'good'), gs1Bad ? t('gs1Bad', gs1Bad, gs1.length) : t('gs1Good', gs1.length));
+    $('gs1List').replaceChildren(banner, ...gs1.map((it) => {
+      const row = mk('div', 'ai' + (it.ok ? '' : ' invalid'));
+      const head = mk('div', 'ai-h' + (it.name ? '' : ' bad'));
+      if (it.ai) head.append(mk('code', '', it.ai), ' ');
+      head.append(it.name || (it.ai ? t('gs1Unknown') : ''));
+      // value with the offending characters marked
+      const val = mk('div', 'ai-v'); const marks = new Array(it.value.length).fill(false);
+      it.errors.forEach((e) => { if (e.pos !== undefined) for (let k = e.pos; k < e.pos + (e.len || 1) && k < marks.length; k++) marks[k] = true; });
+      if (!it.value) val.textContent = t('empty');
+      else { let k = 0; while (k < it.value.length) { let n = k; while (n < it.value.length && marks[n] === marks[k]) n++; const s = it.value.slice(k, n); val.append(marks[k] ? mk('mark', 'badchar', s) : s); k = n; } }
       row.append(head, val);
-      const extra = [it.pretty, it.note && t(it.note)].filter(Boolean).join(' · ');
-      if (extra) { const p = document.createElement('div'); p.className = 'ai-p' + (it.note === 'badcd' ? ' bad' : ''); p.textContent = extra; row.append(p); }
+      // messages (illegal characters are grouped into one line)
+      const chars = it.errors.filter((e) => e.k === 'eChars').map((e) => e.a[0]);
+      const msgs = it.errors.filter((e) => e.k !== 'eChars').map((e) => t(e.k, ...e.a));
+      if (chars.length) msgs.unshift(t('eChars', [...new Set(chars)].map((c) => `“${c}”`).join(' ')));
+      msgs.forEach((m) => row.append(mk('div', 'ai-err', '✗ ' + m)));
+      const extra = [it.pretty, it.csumOk && t('okcd')].filter(Boolean).join(' · ');
+      if (extra) row.append(mk('div', 'ai-p', extra));
       return row;
     }));
   };
@@ -275,6 +306,22 @@ $('btnCopy').addEventListener('click', async () => {
 
 
 
+
+/* ---------- save captured photo ---------- */
+$('btnSavePhoto').addEventListener('click', async () => {
+  if (!capturedBlob) return;
+  const type = capturedBlob.type || 'image/jpeg', ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/heif': 'heif', 'image/webp': 'webp' }[type] || 'jpg';
+  const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
+  const name = `code-photo-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.${ext}`;
+  const file = new File([capturedBlob], name, { type });
+  // iOS: the share sheet offers "Save Image" which stores the picture in the Photos app
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+});
+
 /* ---------- reset ---------- */
 function updateReset() {
   $('btnReset').disabled = !($('status').textContent || !$('photo').hidden || !$('result').hidden);
@@ -282,8 +329,8 @@ function updateReset() {
 function resetAll() {
   job++; // cancels a decode that is still running
   statusFn = null; $('status').textContent = ''; $('status').className = '';
-  const p = $('photo'); p.hidden = true; p.width = p.height = 0; $('photoCap').hidden = true;
-  $('result').hidden = true; $('info').replaceChildren(); $('gs1').hidden = true; $('content').value = '';
+  const p = $('photo'); p.hidden = true; p.width = p.height = 0; $('photoCap').hidden = true; $('btnSavePhoto').hidden = true; capturedBlob = null;
+  $('result').hidden = true; $('info').replaceChildren(); $('gs1').hidden = true; $('content').value = ''; $('content').classList.remove('bad');
   $('optPhotoModules').checked = false; $('optPhotoModules').disabled = false;
   rerender = rerender.filter((f) => !f.isInfo);
   current = null;

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=0.6.0" width="128" alt="Code Recreator icon">
+  <img src="icons/icon-192.png?v=0.7.0" width="128" alt="Code Recreator icon">
 </p>
 
 <h1 align="center">Code Recreator</h1>
@@ -27,7 +27,7 @@ Built for the iPhone, runs entirely in the browser. No server, no upload.
 1. Open the link above in Safari.
 2. *Share → Add to Home Screen* to install it as an app (works offline afterwards).
 3. Pick a source:
-   - **Take photo** – opens the iOS camera app
+   - **Take photo** – opens the iOS camera app. Photos taken this way can be saved to your Photos app with **Save photo to Photos** (share sheet → *Save Image*)
    - **Photo library** – import an existing photo
 4. Check the result, choose module size / quiet zone, then export **PNG**, **JPEG** or **SVG**. On a phone the iOS share sheet opens (*Save Image*, *Save to Files*, AirDrop, …).
 
@@ -50,7 +50,17 @@ Use the icons in the header: the circular arrow resets the screen (clears photo 
 
 ### GS1 codes
 
-If the code is a GS1 symbol (GS1 DataMatrix, GS1 QR), the content is split into its **application identifiers**. Each one is listed with its meaning and value, plus an interpretation where it makes sense: dates (`271231` → 2027-12-31), measurements (`3103` + `000750` → 0.750 kg), prices, and the check digit of GTIN / SSCC / GLN. The AI names are the standard GS1 English terms. GS1 codes are re-encoded as GS1 (FNC1), so the recreated modules stay identical.
+If the code is a GS1 symbol (GS1 DataMatrix, GS1 QR), the content is split into its **application identifiers** (AI). Each one is listed with its meaning and value, plus an interpretation where it makes sense: dates (`271231` → 2027-12-31), measurements (`3103` + `000750` → 0.750 kg), prices, and the check digit of GTIN / SSCC / GLN.
+
+**Conformance check:** every element is validated against the official GS1 syntax. Anything that doesn't conform is shown in **red**, with the offending characters marked and the reason stated: unknown AI, wrong length, illegal characters, wrong check digit, impossible date or time, invalid country or currency code, invalid piece-of-total, and more. The content field gets a red border and a banner counts the problems.
+
+GS1 codes are re-encoded as GS1 (FNC1), so the recreated modules stay identical to the photo.
+
+#### Where the AI data comes from
+
+The AI table (541 AIs with format, length and character set) and the ISO 3166 / ISO 4217 code lists are generated from GS1's official [GS1 Barcode Syntax Dictionary](https://github.com/gs1/gs1-syntax-dictionary) and [GS1 Syntax Engine](https://github.com/gs1/gs1-syntax-engine) (Apache-2.0) by `tools/build-gs1-data.mjs`. The validators in `gs1.js` are JavaScript ports of the official linters. `node tools/verify-gs1.mjs` re-checks everything against the official sources: all AIs and format specs, and the official pass/fail test vectors of every ported validator (3,440 vectors, all agree).
+
+Not checked (validators of the dictionary that are not ported): GS1 company prefix length (`gcppos`), latitude/longitude, coupon formats, import index, package type, media type, position in sequence, hyphen. Rules between AIs (required / excluded combinations) are not evaluated either, because they apply to the combined data of all barcodes on an item, not to one symbol. The AI names are descriptive English terms based on the official titles.
 
 ### Limitations
 - Only QR (Model 2, Micro QR) and DataMatrix are supported.
@@ -72,6 +82,8 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | --- | --- |
 | `index.html`, `style.css`, `app.js` | the app |
 | `sw.js`, `manifest.webmanifest` | PWA / offline |
+| `gs1.js`, `gs1-data.js` | GS1 AI parser/validator and generated official data |
+| `tools/` | `build-gs1-data.mjs` (regenerate data), `verify-gs1.mjs` (check against official sources) |
 | `vendor/` | zxing-wasm 3.1.8 (reader + writer; MIT wrapper around ZXing-C++, Apache-2.0) |
 | `icons/` | app icon (SVG + PNG) |
 
