@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.1.2] - 2026-12-03
+
+### Changed
+- App icon is now split in two halves: a noisy, photo-like code on the left and the clean recreated result on the right.
+
 ## [0.1.1] - 2026-12-03
 
 ### Added
