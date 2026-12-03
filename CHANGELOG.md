@@ -6,7 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 ## [Unreleased]
 
 ### Added
-- DataMatrix code in the README that opens the app when scanned.
+- QR code in the README that opens the app when scanned.
 
 ## [0.1.0] - 2026-12-03
 

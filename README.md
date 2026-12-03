@@ -19,8 +19,8 @@ Built for the iPhone, runs entirely in the browser. No server, no upload.
 
 **Live app:** https://stefanriese.github.io/code-recreator/
 
-<p align="center"><img src="assets/datamatrix-app-link.svg" width="180" alt="DataMatrix code linking to the app"><br>
-<sub>Scan to open the app (this code was made with the app's own encoder).</sub></p>
+<p align="center"><img src="assets/qr-app-link.svg" width="200" alt="QR code linking to the app"><br>
+<sub>Scan with your iPhone camera to open the app.</sub></p>
 
 ## Use on iPhone
 
