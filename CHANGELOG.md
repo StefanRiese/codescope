@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.3.0] - 2026-12-03
+
+### Added
+- The original photo is now shown on the main page, with the detected code outlined. It also appears when no code was found, so you can see what the app got.
+
 ## [0.2.2] - 2026-12-03
 
 ### Fixed

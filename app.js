@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.2.2';
+const VERSION = '0.3.0';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -15,7 +15,7 @@ const STR = {
   en: {
     tagline: 'Photo of a QR / DataMatrix code → clean digital copy', settings: 'Settings', back: 'Back',
     camera: 'Camera', takePhoto: 'Take photo', library: 'Photo library', chooseFile: 'Choose file',
-    hint: 'Tip: you can also drop an image anywhere on this page.',
+    hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)',
     result: 'Result', content: 'Content', copy: 'Copy content', export: 'Export', moduleSize: 'Module size', quietZone: 'Quiet zone',
     qNone: 'none', q1: '1 module', q2: '2 modules', q4: '4 modules',
     usePhoto: 'Use modules exactly as sampled from the photo (instead of clean re-encoding)',
@@ -38,7 +38,7 @@ const STR = {
   de: {
     tagline: 'Foto eines QR-/DataMatrix-Codes → saubere digitale Kopie', settings: 'Einstellungen', back: 'Zurück',
     camera: 'Kamera', takePhoto: 'Foto aufnehmen', library: 'Fotomediathek', chooseFile: 'Datei wählen',
-    hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.',
+    hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)',
     result: 'Ergebnis', content: 'Inhalt', copy: 'Inhalt kopieren', export: 'Exportieren', moduleSize: 'Modulgröße', quietZone: 'Ruhezone',
     qNone: 'keine', q1: '1 Modul', q2: '2 Module', q4: '4 Module',
     usePhoto: 'Module exakt wie im Foto erkannt verwenden (statt sauber neu zu kodieren)',
@@ -133,21 +133,36 @@ async function toImageData(blob, maxDim) {
 
 async function decode(blob) {
   const opts = { formats: ['QRCode', 'MicroQRCode', 'DataMatrix'], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 4 };
+  let first = null;
   for (const dim of [2400, 1400, 800]) {
     const img = await toImageData(blob, dim);
+    first ??= img;
     for (const binarizer of ['LocalAverage', 'GlobalHistogram']) {
       const res = (await Z.readBarcodes(img, { ...opts, binarizer })).filter((r) => r.isValid);
-      if (res.length) return res;
+      if (res.length) return { res, img };
     }
   }
-  return [];
+  return { res: [], img: first };
+}
+
+function showPhoto(img, pos) {
+  const c = $('photo'), ctx = c.getContext('2d');
+  c.width = img.width; c.height = img.height; ctx.putImageData(img, 0, 0);
+  if (pos) {
+    ctx.lineWidth = Math.max(4, img.width / 140); ctx.strokeStyle = '#38bdf8'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    [pos.topLeft, pos.topRight, pos.bottomRight, pos.bottomLeft].forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath(); ctx.stroke();
+  }
+  c.hidden = false; $('photoCap').hidden = false;
 }
 
 async function processBlob(blob) {
-  $('result').hidden = true;
+  $('result').hidden = true; $('photo').hidden = true; $('photoCap').hidden = true;
   status(() => t('reading'));
   try {
-    const results = await decode(blob);
+    const { res: results, img } = await decode(blob);
+    if (img) showPhoto(img, results[0]?.position);
     if (!results.length) { status(() => t('notFound'), 'err'); return; }
     await show(results[0], results.length);
   } catch (err) { console.error(err); status(() => t('error', err.message), 'err'); }
