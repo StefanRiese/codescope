@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.5.0] - 2026-12-03
+
+### Added
+- Reset button in the header, next to the settings gear. It clears the photo, the result and the status, and cancels a decode that is still running. It is disabled while there is nothing to reset.
+
 ## [0.4.2] - 2026-12-03
 
 ### Changed

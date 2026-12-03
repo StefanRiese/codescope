@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.4.2';
+const VERSION = '0.5.0';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -13,7 +13,7 @@ const APP_URL = 'https://stefanriese.github.io/code-recreator/';
 /* ---------- i18n ---------- */
 const STR = {
   en: {
-    tagline: 'Photo of a QR / DataMatrix code → clean digital copy', settings: 'Settings', back: 'Back',
+    tagline: 'Photo of a QR / DataMatrix code → clean digital copy', settings: 'Settings', back: 'Back', reset: 'Reset',
     takePhoto: 'Take photo', library: 'Photo library',
     hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)',
     result: 'Result', content: 'Content', copy: 'Copy content', export: 'Export', moduleSize: 'Module size', quietZone: 'Quiet zone',
@@ -35,7 +35,7 @@ const STR = {
     multi: (n) => `${n} codes found, showing the first`,
   },
   de: {
-    tagline: 'Foto eines QR-/DataMatrix-Codes → saubere digitale Kopie', settings: 'Einstellungen', back: 'Zurück',
+    tagline: 'Foto eines QR-/DataMatrix-Codes → saubere digitale Kopie', settings: 'Einstellungen', back: 'Zurück', reset: 'Zurücksetzen',
     takePhoto: 'Foto aufnehmen', library: 'Fotomediathek',
     hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)',
     result: 'Ergebnis', content: 'Inhalt', copy: 'Inhalt kopieren', export: 'Exportieren', moduleSize: 'Modulgröße', quietZone: 'Ruhezone',
@@ -82,7 +82,7 @@ matchMedia('(prefers-color-scheme:light)').addEventListener?.('change', applyThe
 let current = null; // { fmt, text, sampled, clean, info }
 
 let statusFn = null;
-function status(msg, cls = '') { const s = $('status'); statusFn = typeof msg === 'function' ? msg : null; s.textContent = statusFn ? statusFn() : msg; s.className = cls; }
+function status(msg, cls = '') { const s = $('status'); statusFn = typeof msg === 'function' ? msg : null; s.textContent = statusFn ? statusFn() : msg; s.className = cls; updateReset(); }
 rerender.push(() => { if (statusFn) $('status').textContent = statusFn(); });
 
 /* ---------- input ---------- */
@@ -134,17 +134,20 @@ function showPhoto(img, pos) {
     [pos.topLeft, pos.topRight, pos.bottomRight, pos.bottomLeft].forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.closePath(); ctx.stroke();
   }
-  c.hidden = false; $('photoCap').hidden = false;
+  c.hidden = false; $('photoCap').hidden = false; updateReset();
 }
 
+let job = 0;
 async function processBlob(blob) {
+  const my = ++job;
   $('result').hidden = true; $('photo').hidden = true; $('photoCap').hidden = true;
   status(() => t('reading'));
   try {
     const { res: results, img } = await decode(blob);
+    if (my !== job) return; // reset or newer image in the meantime
     if (img) showPhoto(img, results[0]?.position);
     if (!results.length) { status(() => t('notFound'), 'err'); return; }
-    await show(results[0], results.length);
+    await show(results[0], results.length, my);
   } catch (err) { console.error(err); status(() => t('error', err.message), 'err'); }
 }
 
@@ -174,9 +177,10 @@ async function reencode(r) {
   return null;
 }
 
-async function show(r, count) {
+async function show(r, count, my) {
   const sampled = mat(r.symbol);
   const clean = await reencode(r);
+  if (my !== job) return;
   const kind = r.format === 'DataMatrix' ? 'DataMatrix' : r.format === 'MicroQRCode' ? 'Micro QR' : 'QR Code';
   let diff = null;
   if (clean) { diff = 0; for (let i = 0; i < clean.d.length; i++) if ((clean.d[i] === 0) !== (sampled.d[i] === 0)) diff++; }
@@ -249,6 +253,24 @@ $('btnCopy').addEventListener('click', async () => {
   catch { $('content').select(); status(() => t('copyManual')); }
 });
 
+
+
+/* ---------- reset ---------- */
+function updateReset() {
+  $('btnReset').disabled = !($('status').textContent || !$('photo').hidden || !$('result').hidden);
+}
+function resetAll() {
+  job++; // cancels a decode that is still running
+  statusFn = null; $('status').textContent = ''; $('status').className = '';
+  const p = $('photo'); p.hidden = true; p.width = p.height = 0; $('photoCap').hidden = true;
+  $('result').hidden = true; $('info').replaceChildren(); $('content').value = '';
+  $('optPhotoModules').checked = false; $('optPhotoModules').disabled = false;
+  rerender = rerender.filter((f) => !f.isInfo);
+  current = null;
+  scrollTo({ top: 0, behavior: 'smooth' });
+  updateReset();
+}
+$('btnReset').addEventListener('click', resetAll);
 
 /* ---------- settings ---------- */
 const sheet = $('settings');

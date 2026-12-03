@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=0.4.2" width="128" alt="Code Recreator icon">
+  <img src="icons/icon-192.png?v=0.5.0" width="128" alt="Code Recreator icon">
 </p>
 
 <h1 align="center">Code Recreator</h1>
@@ -33,7 +33,7 @@ Built for the iPhone, runs entirely in the browser. No server, no upload.
 
 ## Settings
 
-Tap the gear icon in the header:
+Use the icons in the header: the circular arrow resets the screen (clears photo and result), the gear opens the settings:
 
 - **Language:** automatic, English or Deutsch
 - **Appearance:** automatic, light or dark

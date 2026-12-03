@@ -58,3 +58,5 @@ body.modal{overflow:hidden}
 .backbtn{display:inline-flex;align-items:center;gap:2px}.backbtn .ico{width:1.6em;height:1.6em;stroke-width:2.2;margin-left:-6px}
 .buttons .wide{grid-column:1/-1}
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.head-actions{display:flex;gap:8px;flex:none}
+.icon-btn:disabled{opacity:.35;cursor:default}
