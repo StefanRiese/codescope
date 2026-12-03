@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.3.1] - 2026-12-03
+
+### Changed
+- Flat, single-colour line icons (inline SVG) replace the emoji in the buttons, the settings gear and the back button. They follow the light/dark theme.
+- Success message uses a plain check mark instead of an emoji-style one.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added

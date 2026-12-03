@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -27,7 +27,7 @@ const STR = {
     footer: 'everything runs on your device, nothing is uploaded',
     checking: 'Checking…', upToDate: 'You have the latest version.', updateAvail: (v) => `Version ${v} is available.`, updateFail: 'Could not check (offline?).',
     reading: 'Reading code…', notFound: 'No QR / DataMatrix code found. Try a sharper, closer photo with the whole code and some white margin.',
-    created: 'Code recreated ✔', copied: 'Content copied', copyManual: 'Select & copy manually',
+    created: 'Code recreated ✓', copied: 'Content copied', copyManual: 'Select & copy manually',
     camNA: 'Live camera not available here – use “Take photo”.', camFail: (m) => 'Camera access failed: ' + m, error: (m) => 'Error: ' + m,
     iType: 'Type', iSize: 'Size', iVerEC: 'Version / EC', iSymbol: 'Symbol', iModules: 'Modules', iNote: 'Note',
     modUnit: 'modules', identical: 'Identical to the photo',
@@ -50,7 +50,7 @@ const STR = {
     footer: 'alles läuft auf deinem Gerät, nichts wird hochgeladen',
     checking: 'Prüfe…', upToDate: 'Du hast die neueste Version.', updateAvail: (v) => `Version ${v} ist verfügbar.`, updateFail: 'Prüfung nicht möglich (offline?).',
     reading: 'Code wird gelesen…', notFound: 'Kein QR-/DataMatrix-Code gefunden. Versuche ein schärferes, näheres Foto mit dem ganzen Code und etwas weißem Rand.',
-    created: 'Code nachgebaut ✔', copied: 'Inhalt kopiert', copyManual: 'Bitte manuell markieren und kopieren',
+    created: 'Code nachgebaut ✓', copied: 'Inhalt kopiert', copyManual: 'Bitte manuell markieren und kopieren',
     camNA: 'Live-Kamera hier nicht verfügbar – nutze „Foto aufnehmen“.', camFail: (m) => 'Kamerazugriff fehlgeschlagen: ' + m, error: (m) => 'Fehler: ' + m,
     iType: 'Typ', iSize: 'Größe', iVerEC: 'Version / EC', iSymbol: 'Symbol', iModules: 'Module', iNote: 'Hinweis',
     modUnit: 'Module', identical: 'Identisch mit dem Foto',
