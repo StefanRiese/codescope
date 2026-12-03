@@ -3,10 +3,13 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.1.1] - 2026-12-03
 
 ### Added
 - QR code in the README that opens the app when scanned.
+
+### Changed
+- App icon is now a real, scannable QR code on a white tile.
 
 ## [0.1.0] - 2026-12-03
 
