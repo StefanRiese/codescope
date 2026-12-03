@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -75,7 +75,7 @@ function applyTheme() {
   const root = document.documentElement;
   themePref === 'auto' ? delete root.dataset.theme : (root.dataset.theme = themePref);
   const dark = themePref === 'dark' || (themePref === 'auto' && !matchMedia('(prefers-color-scheme:light)').matches);
-  document.querySelector('meta[name=theme-color]').content = dark ? '#0f172a' : '#f1f5f9';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#050505' : '#f1f5f9';
 }
 matchMedia('(prefers-color-scheme:light)').addEventListener?.('change', applyTheme);
 

@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.4.2] - 2026-12-03
+
+### Changed
+- Dark mode now uses a near-black neutral palette instead of dark blue (background, cards, borders, status bar and splash colour).
+
 ## [0.4.1] - 2026-12-03
 
 ### Removed
