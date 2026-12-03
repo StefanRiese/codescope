@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.9.0';
+const VERSION = '1.0.0';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -7,13 +7,13 @@ Z.prepareZXingModule({
   fireImmediately: true,
 });
 $('ver').textContent = VERSION; $('ver2').textContent = VERSION;
-const APP_URL = 'https://stefanriese.github.io/code-recreator/';
+const APP_URL = 'https://stefanriese.github.io/codescope/';
 
 
 /* ---------- i18n ---------- */
 const STR = {
   en: {
-    tagline: 'Photo of a QR / DataMatrix code → clean digital copy', settings: 'Settings', back: 'Back', reset: 'Reset',
+    tagline: 'Inspect, verify and recreate QR / DataMatrix codes', settings: 'Settings', back: 'Back', reset: 'Reset',
     takePhoto: 'Take photo', library: 'Photo library',
     hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)', savePhoto: 'Save photo to Photos',
     result: 'Result', content: 'Content', gs1Title: 'GS1 application identifiers', gs1Unknown: 'Unknown application identifier', okcd: 'check digit OK',
@@ -46,7 +46,7 @@ const STR = {
     multi: (n) => `${n} codes found, showing the first`,
   },
   de: {
-    tagline: 'Foto eines QR-/DataMatrix-Codes → saubere digitale Kopie', settings: 'Einstellungen', back: 'Zurück', reset: 'Zurücksetzen',
+    tagline: 'QR-/DataMatrix-Codes prüfen und neu erzeugen', settings: 'Einstellungen', back: 'Zurück', reset: 'Zurücksetzen',
     takePhoto: 'Foto aufnehmen', library: 'Fotomediathek',
     hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)', savePhoto: 'Foto in Fotos sichern',
     result: 'Ergebnis', content: 'Inhalt', gs1Title: 'GS1-Datenbezeichner (AI)', gs1Unknown: 'Unbekannter Datenbezeichner', okcd: 'Prüfziffer korrekt',

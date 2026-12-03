@@ -1,7 +1,7 @@
 {
-  "name": "Code Recreator",
-  "short_name": "Recreator",
-  "description": "Recreate QR and DataMatrix codes from a photo as PNG, JPEG or SVG",
+  "name": "Codescope",
+  "short_name": "Codescope",
+  "description": "Inspect, verify and recreate QR, DataMatrix and GS1 codes from a photo",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -65,8 +65,8 @@ test('starts clean; settings opens and closes', async () => {
 
 test('QR photo is recreated; photo shown; reset clears everything', async () => {
   const s = await open(); const { page } = s;
-  await load(page, await photo(page, 'QRCode', 'https://github.com/StefanRiese/code-recreator', 'ecLevel=M'));
-  assert.equal(await page.inputValue('#content'), 'https://github.com/StefanRiese/code-recreator');
+  await load(page, await photo(page, 'QRCode', 'https://github.com/StefanRiese/codescope', 'ecLevel=M'));
+  assert.equal(await page.inputValue('#content'), 'https://github.com/StefanRiese/codescope');
   assert.match(await text(page, '#info'), /QR Code.*33 × 33.*Identical to the photo/);
   assert.equal(await visible(page, '#photo'), true);
   assert.equal(await visible(page, '#gs1'), false, 'plain content is not GS1');
@@ -179,7 +179,7 @@ test('language and theme are remembered', async () => {
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(5, 5, 5)');
   await page.reload();
-  assert.match(await text(page, '.title p'), /Foto eines QR-\/DataMatrix-Codes/);
+  assert.match(await text(page, '.title p'), /QR-\/DataMatrix-Codes prüfen/);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
   await done(s);
 });
@@ -201,6 +201,6 @@ test('settings: the DataMatrix links to the web app and is readable', async () =
   await page.click('#btnSettings');
   await page.waitForFunction(() => document.getElementById('appCode').width > 0);
   const decoded = await page.evaluate(async () => { const c = document.getElementById('appCode'); const [r] = await ZXingWASM.readBarcodes(c.getContext('2d').getImageData(0, 0, c.width, c.height), { formats: ['DataMatrix'] }); return r && r.text; });
-  assert.equal(decoded, 'https://stefanriese.github.io/code-recreator/');
+  assert.equal(decoded, 'https://stefanriese.github.io/codescope/');
   await done(s);
 });

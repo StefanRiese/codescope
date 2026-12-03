@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [1.0.0] - 2026-12-03
+
+### Changed
+- **The app is now called Codescope** (formerly Code Recreator): it inspects and verifies codes as well as recreating them. New tagline, manifest and README.
+- New home: https://stefanriese.github.io/codescope/ and https://github.com/StefanRiese/codescope. The old address stops working, so installed home-screen apps must be removed and added again from the new URL.
+- The QR code in the README and the DataMatrix in Settings point to the new address.
+
 ## [0.9.0] - 2026-12-03
 
 ### Added

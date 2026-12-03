@@ -77,7 +77,7 @@ test('Russian marking code layout (GTIN, serial, key, 88-char signature)', async
 test('decoding survives a low-resolution, noisy image', async () => {
   let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
   const noisy = (s) => { const img = toImage(s, 4, 4); for (let i = 0; i < img.data.length; i += 4) { const v = Math.max(0, Math.min(255, img.data[i] * 0.8 + 25 + (rnd() - 0.5) * 70)); img.data[i] = img.data[i + 1] = img.data[i + 2] = v; } return img; };
-  await roundtrip('QRCode', 'https://github.com/StefanRiese/code-recreator', { options: 'ecLevel=M' }, { image: noisy });
+  await roundtrip('QRCode', 'https://github.com/StefanRiese/codescope', { options: 'ecLevel=M' }, { image: noisy });
   await roundtrip('DataMatrix', 'SN:12345-ABCDE/2026', {}, { image: noisy });
 });
 

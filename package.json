@@ -1,8 +1,8 @@
 {
-  "name": "code-recreator",
+  "name": "codescope",
   "version": "0.0.0",
   "private": true,
-  "description": "Dev tooling for Code Recreator (the app itself needs no build step and no dependencies)",
+  "description": "Dev tooling for Codescope (the app itself needs no build step and no dependencies)",
   "scripts": {
     "test": "node --test test/gs1.test.mjs test/codec.test.mjs",
     "test:e2e": "node --test --test-concurrency=1 test/e2e.test.mjs",

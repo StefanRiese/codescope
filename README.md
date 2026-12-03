@@ -1,24 +1,24 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=0.9.0" width="128" alt="Code Recreator icon">
+  <img src="icons/icon-192.png?v=1.0.0" width="128" alt="Codescope icon">
 </p>
 
-<h1 align="center">Code Recreator</h1>
+<h1 align="center">Codescope</h1>
 
 <p align="center">
-  <a href="https://stefanriese.github.io/code-recreator/"><img src="https://img.shields.io/badge/app-live-38bdf8?logo=githubpages&logoColor=white" alt="Live app"></a>
-  <a href="https://github.com/StefanRiese/code-recreator/actions/workflows/ci.yml"><img src="https://github.com/StefanRiese/code-recreator/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/StefanRiese/code-recreator/releases"><img src="https://img.shields.io/github/v/release/StefanRiese/code-recreator?include_prereleases&sort=semver" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/StefanRiese/code-recreator" alt="License"></a>
-  <a href="https://github.com/StefanRiese/code-recreator/commits/main"><img src="https://img.shields.io/github/last-commit/StefanRiese/code-recreator" alt="Last commit"></a>
-  <a href="https://github.com/StefanRiese/code-recreator/stargazers"><img src="https://img.shields.io/github/stars/StefanRiese/code-recreator?style=flat" alt="Stars"></a>
+  <a href="https://stefanriese.github.io/codescope/"><img src="https://img.shields.io/badge/app-live-38bdf8?logo=githubpages&logoColor=white" alt="Live app"></a>
+  <a href="https://github.com/StefanRiese/codescope/actions/workflows/ci.yml"><img src="https://github.com/StefanRiese/codescope/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/StefanRiese/codescope/releases"><img src="https://img.shields.io/github/v/release/StefanRiese/codescope?include_prereleases&sort=semver" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/StefanRiese/codescope" alt="License"></a>
+  <a href="https://github.com/StefanRiese/codescope/commits/main"><img src="https://img.shields.io/github/last-commit/StefanRiese/codescope" alt="Last commit"></a>
+  <a href="https://github.com/StefanRiese/codescope/stargazers"><img src="https://img.shields.io/github/stars/StefanRiese/codescope?style=flat" alt="Stars"></a>
   <img src="https://img.shields.io/badge/PWA-offline%20ready-5a0fc8" alt="PWA">
   <img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android%20%7C%20desktop-lightgrey" alt="Platforms">
 </p>
 
-Turn a **photo of a QR or DataMatrix code** into a clean, digital copy – same content, same modules – as **PNG, JPEG or SVG**.
+**Codescope** looks inside QR and DataMatrix codes. Take a **photo of a code** and it decodes the content, checks GS1 data (application identifiers, Digital Link, Russian marking codes) against the official standard, and recreates a clean digital copy – same content, same modules – as **PNG, JPEG or SVG**.
 Built for the iPhone, runs entirely in the browser. No server, no upload.
 
-**Live app:** https://stefanriese.github.io/code-recreator/
+**Live app:** https://stefanriese.github.io/codescope/
 
 <p align="center"><img src="assets/qr-app-link.svg" width="200" alt="QR code linking to the app"><br>
 <sub>Scan with your iPhone camera to open the app.</sub></p>
