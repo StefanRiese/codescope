@@ -59,3 +59,5 @@ body.modal{overflow:hidden}
 .buttons button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .icon-btn .ico{width:24px;height:24px}
 .backbtn{display:inline-flex;align-items:center;gap:2px}.backbtn .ico{width:1.6em;height:1.6em;stroke-width:2.2;margin-left:-6px}
+.live-bar button{color:#fff;border-color:#ffffff88;background:#ffffff22;font-weight:600}
+.live-bar button.primary{background:#0284c7;border-color:#0284c7}

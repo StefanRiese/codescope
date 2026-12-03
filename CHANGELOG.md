@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.3.2] - 2026-12-03
+
+### Fixed
+- Camera view: the Cancel button was unreadable in light mode (dark text on the black camera overlay). Camera controls now always use light text on a translucent background.
+
 ## [0.3.1] - 2026-12-03
 
 ### Changed
