@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.1.3] - 2026-12-03
+
+### Changed
+- App icon: the divider between the photo-like and the recreated half is now diagonal.
+
 ## [0.1.2] - 2026-12-03
 
 ### Changed
