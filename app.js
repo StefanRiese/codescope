@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.3.2';
+const VERSION = '0.4.0';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -14,12 +14,11 @@ const APP_URL = 'https://stefanriese.github.io/code-recreator/';
 const STR = {
   en: {
     tagline: 'Photo of a QR / DataMatrix code → clean digital copy', settings: 'Settings', back: 'Back',
-    camera: 'Camera', takePhoto: 'Take photo', library: 'Photo library', chooseFile: 'Choose file',
+    takePhoto: 'Take photo', library: 'Photo library', chooseFile: 'Choose file',
     hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)',
     result: 'Result', content: 'Content', copy: 'Copy content', export: 'Export', moduleSize: 'Module size', quietZone: 'Quiet zone',
     qNone: 'none', q1: '1 module', q2: '2 modules', q4: '4 modules',
     usePhoto: 'Use modules exactly as sampled from the photo (instead of clean re-encoding)',
-    capture: 'Capture', cancel: 'Cancel',
     language: 'Language', auto: 'Automatic', appearance: 'Appearance', light: 'Light', dark: 'Dark',
     updates: 'Updates', version: 'Version', checkUpdates: 'Check for updates', updateNow: 'Update now',
     about: 'About', shareApp: 'Share this app',
@@ -28,7 +27,7 @@ const STR = {
     checking: 'Checking…', upToDate: 'You have the latest version.', updateAvail: (v) => `Version ${v} is available.`, updateFail: 'Could not check (offline?).',
     reading: 'Reading code…', notFound: 'No QR / DataMatrix code found. Try a sharper, closer photo with the whole code and some white margin.',
     created: 'Code recreated ✓', copied: 'Content copied', copyManual: 'Select & copy manually',
-    camNA: 'Live camera not available here – use “Take photo”.', camFail: (m) => 'Camera access failed: ' + m, error: (m) => 'Error: ' + m,
+    error: (m) => 'Error: ' + m,
     iType: 'Type', iSize: 'Size', iVerEC: 'Version / EC', iSymbol: 'Symbol', iModules: 'Modules', iNote: 'Note',
     modUnit: 'modules', identical: 'Identical to the photo',
     differs: (n, t) => `${n} of ${t} modules differ from the photo (damage/blur or different encoder choice)`,
@@ -37,12 +36,11 @@ const STR = {
   },
   de: {
     tagline: 'Foto eines QR-/DataMatrix-Codes → saubere digitale Kopie', settings: 'Einstellungen', back: 'Zurück',
-    camera: 'Kamera', takePhoto: 'Foto aufnehmen', library: 'Fotomediathek', chooseFile: 'Datei wählen',
+    takePhoto: 'Foto aufnehmen', library: 'Fotomediathek', chooseFile: 'Datei wählen',
     hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)',
     result: 'Ergebnis', content: 'Inhalt', copy: 'Inhalt kopieren', export: 'Exportieren', moduleSize: 'Modulgröße', quietZone: 'Ruhezone',
     qNone: 'keine', q1: '1 Modul', q2: '2 Module', q4: '4 Module',
     usePhoto: 'Module exakt wie im Foto erkannt verwenden (statt sauber neu zu kodieren)',
-    capture: 'Aufnehmen', cancel: 'Abbrechen',
     language: 'Sprache', auto: 'Automatisch', appearance: 'Darstellung', light: 'Hell', dark: 'Dunkel',
     updates: 'Updates', version: 'Version', checkUpdates: 'Nach Updates suchen', updateNow: 'Jetzt aktualisieren',
     about: 'Info', shareApp: 'App teilen',
@@ -51,7 +49,7 @@ const STR = {
     checking: 'Prüfe…', upToDate: 'Du hast die neueste Version.', updateAvail: (v) => `Version ${v} ist verfügbar.`, updateFail: 'Prüfung nicht möglich (offline?).',
     reading: 'Code wird gelesen…', notFound: 'Kein QR-/DataMatrix-Code gefunden. Versuche ein schärferes, näheres Foto mit dem ganzen Code und etwas weißem Rand.',
     created: 'Code nachgebaut ✓', copied: 'Inhalt kopiert', copyManual: 'Bitte manuell markieren und kopieren',
-    camNA: 'Live-Kamera hier nicht verfügbar – nutze „Foto aufnehmen“.', camFail: (m) => 'Kamerazugriff fehlgeschlagen: ' + m, error: (m) => 'Fehler: ' + m,
+    error: (m) => 'Fehler: ' + m,
     iType: 'Typ', iSize: 'Größe', iVerEC: 'Version / EC', iSymbol: 'Symbol', iModules: 'Module', iNote: 'Hinweis',
     modUnit: 'Module', identical: 'Identisch mit dem Foto',
     differs: (n, t) => `${n} von ${t} Modulen weichen vom Foto ab (Beschädigung/Unschärfe oder andere Encoder-Wahl)`,
@@ -98,24 +96,6 @@ addEventListener('drop', (e) => {
   const f = e.dataTransfer.files[0]; if (f) processBlob(f);
 });
 
-let stream = null;
-$('btnLive').addEventListener('click', async () => {
-  if (!navigator.mediaDevices?.getUserMedia) { status(() => t('camNA'), 'err'); return; }
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false,
-    });
-    $('video').srcObject = stream; $('live').hidden = false;
-  } catch (err) { status(() => t('camFail', err.message), 'err'); }
-});
-function closeLive() { stream?.getTracks().forEach((t) => t.stop()); stream = null; $('video').srcObject = null; $('live').hidden = true; }
-$('btnClose').addEventListener('click', closeLive);
-$('btnSnap').addEventListener('click', () => {
-  const v = $('video'); const c = document.createElement('canvas');
-  c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
-  closeLive();
-  c.toBlob((b) => processBlob(b), 'image/jpeg', 0.95);
-});
 
 /* ---------- decode ---------- */
 async function toImageData(blob, maxDim) {

@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.4.0] - 2026-12-03
+
+### Removed
+- The in-app live "Camera" button and its preview. "Take photo" (the native iOS camera, full resolution and proper focus) is now the main button.
+
 ## [0.3.2] - 2026-12-03
 
 ### Fixed

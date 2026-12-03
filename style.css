@@ -26,9 +26,6 @@ textarea{width:100%;font:.9rem ui-monospace,monospace;background:var(--bg);color
 .options label{display:grid;gap:4px;color:var(--mut);font-size:.85rem;flex:1}
 select{font:inherit;padding:10px;border-radius:8px;background:var(--bg);color:var(--fg);border:1px solid var(--line)}
 .check{display:flex;gap:8px;margin-top:12px;font-size:.85rem;color:var(--mut)}
-#live{position:fixed;inset:0;background:#000;z-index:10;display:flex;flex-direction:column}
-#video{flex:1;min-height:0;width:100%;object-fit:cover}
-.live-bar{display:grid;grid-template-columns:2fr 1fr;gap:8px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#000}
 footer{text-align:center;color:var(--mut);font-size:.75rem;padding:8px 16px 24px}
 body.drag::after{content:"Drop image";position:fixed;inset:8px;border:3px dashed var(--acc);border-radius:16px;display:grid;place-items:center;font-size:1.5rem;background:#0008;color:#fff}
 [hidden]{display:none!important}
@@ -59,5 +56,5 @@ body.modal{overflow:hidden}
 .buttons button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .icon-btn .ico{width:24px;height:24px}
 .backbtn{display:inline-flex;align-items:center;gap:2px}.backbtn .ico{width:1.6em;height:1.6em;stroke-width:2.2;margin-left:-6px}
-.live-bar button{color:#fff;border-color:#ffffff88;background:#ffffff22;font-weight:600}
-.live-bar button.primary{background:#0284c7;border-color:#0284c7}
+.buttons .wide{grid-column:1/-1}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}

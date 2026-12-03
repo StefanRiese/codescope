@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=0.3.2" width="128" alt="Code Recreator icon">
+  <img src="icons/icon-192.png?v=0.4.0" width="128" alt="Code Recreator icon">
 </p>
 
 <h1 align="center">Code Recreator</h1>
@@ -27,8 +27,7 @@ Built for the iPhone, runs entirely in the browser. No server, no upload.
 1. Open the link above in Safari.
 2. *Share → Add to Home Screen* to install it as an app (works offline afterwards).
 3. Pick a source:
-   - **Camera** – live preview, tap *Capture*
-   - **Take photo** – iOS camera app
+   - **Take photo** – opens the iOS camera app
    - **Photo library** – import an existing photo
    - **Choose file** – any image file (Files app, iCloud, …)
 4. Check the result, choose module size / quiet zone, then export **PNG**, **JPEG** or **SVG**. On a phone the iOS share sheet opens (*Save Image*, *Save to Files*, AirDrop, …).
