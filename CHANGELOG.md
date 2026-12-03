@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.4.1] - 2026-12-03
+
+### Removed
+- The "Choose file" button. On iPhone, "Photo library" already offers the Files app as a source. Drag & drop on desktop still works.
+
 ## [0.4.0] - 2026-12-03
 
 ### Removed

@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -14,7 +14,7 @@ const APP_URL = 'https://stefanriese.github.io/code-recreator/';
 const STR = {
   en: {
     tagline: 'Photo of a QR / DataMatrix code → clean digital copy', settings: 'Settings', back: 'Back',
-    takePhoto: 'Take photo', library: 'Photo library', chooseFile: 'Choose file',
+    takePhoto: 'Take photo', library: 'Photo library',
     hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)',
     result: 'Result', content: 'Content', copy: 'Copy content', export: 'Export', moduleSize: 'Module size', quietZone: 'Quiet zone',
     qNone: 'none', q1: '1 module', q2: '2 modules', q4: '4 modules',
@@ -36,7 +36,7 @@ const STR = {
   },
   de: {
     tagline: 'Foto eines QR-/DataMatrix-Codes → saubere digitale Kopie', settings: 'Einstellungen', back: 'Zurück',
-    takePhoto: 'Foto aufnehmen', library: 'Fotomediathek', chooseFile: 'Datei wählen',
+    takePhoto: 'Foto aufnehmen', library: 'Fotomediathek',
     hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)',
     result: 'Ergebnis', content: 'Inhalt', copy: 'Inhalt kopieren', export: 'Exportieren', moduleSize: 'Modulgröße', quietZone: 'Ruhezone',
     qNone: 'keine', q1: '1 Modul', q2: '2 Module', q4: '4 Module',
@@ -86,7 +86,7 @@ function status(msg, cls = '') { const s = $('status'); statusFn = typeof msg ==
 rerender.push(() => { if (statusFn) $('status').textContent = statusFn(); });
 
 /* ---------- input ---------- */
-for (const id of ['inCapture', 'inPhoto', 'inFile']) {
+for (const id of ['inCapture', 'inPhoto']) {
   $(id).addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) processBlob(f); });
 }
 addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('drag'); });
