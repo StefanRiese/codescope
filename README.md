@@ -63,8 +63,6 @@ No build step. Static files only.
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-Camera access needs HTTPS or `localhost`. GitHub Pages serves HTTPS.
-
 ### Layout
 
 | Path | Purpose |
