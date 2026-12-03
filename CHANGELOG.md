@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.1.4] - 2026-12-03
+
+### Changed
+- Service worker is now network-first, so updates (e.g. the new icon) show up immediately instead of after a second reload.
+- Header icon gets a subtle shadow so the white icon tile stands out.
+
 ## [0.1.3] - 2026-12-03
 
 ### Changed
