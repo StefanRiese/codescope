@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.5.1] - 2026-12-03
+
+### Fixed
+- Settings: the GitHub button is centered again.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added
