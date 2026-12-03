@@ -1,0 +1,57 @@
+# Code Recreator
+
+<img src="icons/icon-192.png" width="96" align="right" alt="Code Recreator icon">
+
+Turn a **photo of a QR or DataMatrix code** into a clean, digital copy – same content, same modules – as **PNG, JPEG or SVG**.
+Built for the iPhone, runs entirely in the browser. No server, no upload.
+
+**Live app:** https://stefanriese.github.io/code-recreator/
+
+## Use on iPhone
+
+1. Open the link above in Safari.
+2. *Share → Add to Home Screen* to install it as an app (works offline afterwards).
+3. Pick a source:
+   - **Camera** – live preview, tap *Capture*
+   - **Take photo** – iOS camera app
+   - **Photo library** – import an existing photo
+   - **Choose file** – any image file (Files app, iCloud, …)
+4. Check the result, choose module size / quiet zone, then export **PNG**, **JPEG** or **SVG**. On a phone the iOS share sheet opens (*Save Image*, *Save to Files*, AirDrop, …).
+
+## How it works
+
+1. The photo is decoded with [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (ZXing-C++ compiled to WebAssembly), which handles perspective, rotation, blur and inverted codes.
+2. From the decoded content, symbol version, EC level and mask pattern (QR) / symbol size (DataMatrix), the code is **re-encoded**, which gives a clean, damage-free symbol.
+3. The app compares the result with the modules sampled from the photo and tells you if they are identical. If a clean re-encode isn't possible, or you tick *Use modules exactly as sampled from the photo*, the sampled modules are used.
+4. The module matrix is rendered to PNG/JPEG (canvas) or SVG (vector paths).
+
+### Limitations
+- Only QR (Model 2, Micro QR) and DataMatrix are supported.
+- Re-encoding reproduces the original encoder's choices only when the content is encoded the standard way. If the modules differ from the photo (reported in the result card), the content is still correct, so the copy scans the same.
+- Special GS1/FNC1 structures in DataMatrix may fall back to the sampled modules.
+- Very low-resolution or heavily damaged photos may not decode – take a sharper photo with a white margin around the code.
+
+## Development
+
+No build step. Static files only.
+
+```bash
+python3 -m http.server 8000   # then open http://localhost:8000
+```
+
+Camera access needs HTTPS or `localhost`. GitHub Pages serves HTTPS.
+
+### Layout
+
+| Path | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `app.js` | the app |
+| `sw.js`, `manifest.webmanifest` | PWA / offline |
+| `vendor/` | zxing-wasm 3.1.8 (reader + writer; MIT wrapper around ZXing-C++, Apache-2.0) |
+| `icons/` | app icon (SVG + PNG) |
+
+When releasing, bump `VERSION` in `app.js`, `CACHE` in `sw.js` and add an entry to `CHANGELOG.md`.
+
+## License
+
+MIT for this project (see `LICENSE`). Bundled zxing-wasm: see `vendor/ZXING-WASM-LICENSE`.

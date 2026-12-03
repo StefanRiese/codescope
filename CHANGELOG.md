@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to this project are documented here.
+Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
+
+## [0.1.0] - 2026-12-03
+
+### Added
+- Initial release.
+- Read QR codes (incl. Micro QR) and DataMatrix codes from a photo.
+- Input via live camera, "Take photo" (iOS camera), photo library and file picker; drag & drop on desktop.
+- Clean re-encoding with the detected version, error-correction level and mask pattern (QR) or symbol size (DataMatrix); option to use the modules exactly as sampled from the photo.
+- Export as PNG, JPEG and SVG with selectable module size and quiet zone; iOS share sheet ("Save Image") on touch devices.
+- Installable PWA with offline support and app icon.

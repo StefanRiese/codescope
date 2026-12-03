@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Code Recreator</title>
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Code Recreator">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="icons/icon.svg" alt="" width="40" height="40">
+  <div><h1>Code Recreator</h1><p>Photo of a QR / DataMatrix code → clean digital copy</p></div>
+</header>
+
+<main>
+  <section class="card" id="source">
+    <div class="buttons">
+      <button id="btnLive" class="primary">📷 Camera</button>
+      <label class="btn">📸 Take photo<input type="file" id="inCapture" accept="image/*" capture="environment" hidden></label>
+      <label class="btn">🖼️ Photo library<input type="file" id="inPhoto" accept="image/*" hidden></label>
+      <label class="btn">📁 Choose file<input type="file" id="inFile" accept="image/*,.heic,.heif,.png,.jpg,.jpeg,.webp,.bmp,.gif" hidden></label>
+    </div>
+    <p class="hint">Tip: you can also drop an image anywhere on this page.</p>
+    <div id="status" role="status"></div>
+    <canvas id="photo" hidden></canvas>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2>Result</h2>
+    <div class="preview"><canvas id="preview"></canvas></div>
+    <dl id="info"></dl>
+    <label class="field">Content
+      <textarea id="content" readonly rows="3"></textarea>
+    </label>
+    <div class="row">
+      <button id="btnCopy">Copy content</button>
+    </div>
+
+    <h3>Export</h3>
+    <div class="options">
+      <label>Module size <select id="optScale">
+        <option value="4">4 px</option><option value="8">8 px</option>
+        <option value="12" selected>12 px</option><option value="20">20 px</option><option value="40">40 px</option>
+      </select></label>
+      <label>Quiet zone <select id="optQuiet">
+        <option value="0">none</option><option value="1">1 module</option>
+        <option value="2">2 modules</option><option value="4" selected>4 modules</option>
+      </select></label>
+    </div>
+    <div class="buttons three">
+      <button class="primary" data-fmt="png">PNG</button>
+      <button class="primary" data-fmt="jpeg">JPEG</button>
+      <button class="primary" data-fmt="svg">SVG</button>
+    </div>
+    <label class="check"><input type="checkbox" id="optPhotoModules"> Use modules exactly as sampled from the photo (instead of clean re-encoding)</label>
+  </section>
+</main>
+
+<div id="live" hidden>
+  <video id="video" playsinline muted autoplay></video>
+  <div class="live-bar">
+    <button id="btnSnap" class="primary">Capture</button>
+    <button id="btnClose">Cancel</button>
+  </div>
+</div>
+
+<footer>v<span id="ver"></span> · everything runs on your device, nothing is uploaded</footer>
+
+<script src="vendor/zxing-full.iife.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
