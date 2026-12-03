@@ -1,16 +1,91 @@
 'use strict';
-const VERSION = '0.1.6';
+const VERSION = '0.2.0';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
   overrides: { locateFile: (p, prefix) => (p.endsWith('.wasm') ? 'vendor/zxing_full.wasm' : prefix + p) },
   fireImmediately: true,
 });
-$('ver').textContent = VERSION;
+$('ver').textContent = VERSION; $('ver2').textContent = VERSION;
+const APP_URL = 'https://stefanriese.github.io/code-recreator/';
+
+
+/* ---------- i18n ---------- */
+const STR = {
+  en: {
+    tagline: 'Photo of a QR / DataMatrix code → clean digital copy', settings: 'Settings', close: 'Close',
+    camera: 'Camera', takePhoto: 'Take photo', library: 'Photo library', chooseFile: 'Choose file',
+    hint: 'Tip: you can also drop an image anywhere on this page.',
+    result: 'Result', content: 'Content', copy: 'Copy content', export: 'Export', moduleSize: 'Module size', quietZone: 'Quiet zone',
+    qNone: 'none', q1: '1 module', q2: '2 modules', q4: '4 modules',
+    usePhoto: 'Use modules exactly as sampled from the photo (instead of clean re-encoding)',
+    capture: 'Capture', cancel: 'Cancel',
+    language: 'Language', auto: 'Automatic', appearance: 'Appearance', light: 'Light', dark: 'Dark',
+    updates: 'Updates', version: 'Version', checkUpdates: 'Check for updates', updateNow: 'Update now',
+    about: 'About', shareApp: 'Share this app',
+    shareHint: 'DataMatrix code with the link to this web app. Note: the iPhone camera app does not read DataMatrix – scan it with this app.',
+    footer: 'everything runs on your device, nothing is uploaded',
+    checking: 'Checking…', upToDate: 'You have the latest version.', updateAvail: (v) => `Version ${v} is available.`, updateFail: 'Could not check (offline?).',
+    reading: 'Reading code…', notFound: 'No QR / DataMatrix code found. Try a sharper, closer photo with the whole code and some white margin.',
+    created: 'Code recreated ✔', copied: 'Content copied', copyManual: 'Select & copy manually',
+    camNA: 'Live camera not available here – use “Take photo”.', camFail: (m) => 'Camera access failed: ' + m, error: (m) => 'Error: ' + m,
+    iType: 'Type', iSize: 'Size', iVerEC: 'Version / EC', iSymbol: 'Symbol', iModules: 'Modules', iNote: 'Note',
+    modUnit: 'modules', identical: 'Identical to the photo',
+    differs: (n, t) => `${n} of ${t} modules differ from the photo (damage/blur or different encoder choice)`,
+    cleanNA: 'Clean re-encode not possible for this symbol – using modules sampled from the photo.',
+    multi: (n) => `${n} codes found, showing the first`,
+  },
+  de: {
+    tagline: 'Foto eines QR-/DataMatrix-Codes → saubere digitale Kopie', settings: 'Einstellungen', close: 'Schließen',
+    camera: 'Kamera', takePhoto: 'Foto aufnehmen', library: 'Fotomediathek', chooseFile: 'Datei wählen',
+    hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.',
+    result: 'Ergebnis', content: 'Inhalt', copy: 'Inhalt kopieren', export: 'Exportieren', moduleSize: 'Modulgröße', quietZone: 'Ruhezone',
+    qNone: 'keine', q1: '1 Modul', q2: '2 Module', q4: '4 Module',
+    usePhoto: 'Module exakt wie im Foto erkannt verwenden (statt sauber neu zu kodieren)',
+    capture: 'Aufnehmen', cancel: 'Abbrechen',
+    language: 'Sprache', auto: 'Automatisch', appearance: 'Darstellung', light: 'Hell', dark: 'Dunkel',
+    updates: 'Updates', version: 'Version', checkUpdates: 'Nach Updates suchen', updateNow: 'Jetzt aktualisieren',
+    about: 'Info', shareApp: 'App teilen',
+    shareHint: 'DataMatrix-Code mit dem Link zu dieser Web-App. Hinweis: Die iPhone-Kamera liest keine DataMatrix-Codes – scanne ihn mit dieser App.',
+    footer: 'alles läuft auf deinem Gerät, nichts wird hochgeladen',
+    checking: 'Prüfe…', upToDate: 'Du hast die neueste Version.', updateAvail: (v) => `Version ${v} ist verfügbar.`, updateFail: 'Prüfung nicht möglich (offline?).',
+    reading: 'Code wird gelesen…', notFound: 'Kein QR-/DataMatrix-Code gefunden. Versuche ein schärferes, näheres Foto mit dem ganzen Code und etwas weißem Rand.',
+    created: 'Code nachgebaut ✔', copied: 'Inhalt kopiert', copyManual: 'Bitte manuell markieren und kopieren',
+    camNA: 'Live-Kamera hier nicht verfügbar – nutze „Foto aufnehmen“.', camFail: (m) => 'Kamerazugriff fehlgeschlagen: ' + m, error: (m) => 'Fehler: ' + m,
+    iType: 'Typ', iSize: 'Größe', iVerEC: 'Version / EC', iSymbol: 'Symbol', iModules: 'Module', iNote: 'Hinweis',
+    modUnit: 'Module', identical: 'Identisch mit dem Foto',
+    differs: (n, t) => `${n} von ${t} Modulen weichen vom Foto ab (Beschädigung/Unschärfe oder andere Encoder-Wahl)`,
+    cleanNA: 'Sauberes Neukodieren für dieses Symbol nicht möglich – Module aus dem Foto werden verwendet.',
+    multi: (n) => `${n} Codes gefunden, der erste wird angezeigt`,
+  },
+};
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+let langPref = store.get('lang') || 'auto';
+const lang = () => (langPref === 'auto' ? (navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en' : langPref);
+const t = (k, ...a) => { const v = STR[lang()][k] ?? STR.en[k] ?? k; return typeof v === 'function' ? v(...a) : v; };
+let rerender = [];
+function applyLang() {
+  document.documentElement.lang = lang();
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+  rerender.forEach((f) => f());
+}
+
+/* ---------- theme ---------- */
+let themePref = store.get('theme') || 'auto';
+function applyTheme() {
+  const root = document.documentElement;
+  themePref === 'auto' ? delete root.dataset.theme : (root.dataset.theme = themePref);
+  const dark = themePref === 'dark' || (themePref === 'auto' && !matchMedia('(prefers-color-scheme:light)').matches);
+  document.querySelector('meta[name=theme-color]').content = dark ? '#0f172a' : '#f1f5f9';
+}
+matchMedia('(prefers-color-scheme:light)').addEventListener?.('change', applyTheme);
 
 let current = null; // { fmt, text, sampled, clean, info }
 
-function status(msg, cls = '') { const s = $('status'); s.textContent = msg; s.className = cls; }
+let statusFn = null;
+function status(msg, cls = '') { const s = $('status'); statusFn = typeof msg === 'function' ? msg : null; s.textContent = statusFn ? statusFn() : msg; s.className = cls; }
+rerender.push(() => { if (statusFn) $('status').textContent = statusFn(); });
 
 /* ---------- input ---------- */
 for (const id of ['inCapture', 'inPhoto', 'inFile']) {
@@ -25,13 +100,13 @@ addEventListener('drop', (e) => {
 
 let stream = null;
 $('btnLive').addEventListener('click', async () => {
-  if (!navigator.mediaDevices?.getUserMedia) { status('Live camera not available here – use “Take photo”.', 'err'); return; }
+  if (!navigator.mediaDevices?.getUserMedia) { status(() => t('camNA'), 'err'); return; }
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false,
     });
     $('video').srcObject = stream; $('live').hidden = false;
-  } catch (err) { status('Camera access failed: ' + err.message, 'err'); }
+  } catch (err) { status(() => t('camFail', err.message), 'err'); }
 });
 function closeLive() { stream?.getTracks().forEach((t) => t.stop()); stream = null; $('video').srcObject = null; $('live').hidden = true; }
 $('btnClose').addEventListener('click', closeLive);
@@ -70,12 +145,12 @@ async function decode(blob) {
 
 async function processBlob(blob) {
   $('result').hidden = true;
-  status('Reading code…');
+  status(() => t('reading'));
   try {
     const results = await decode(blob);
-    if (!results.length) { status('No QR / DataMatrix code found. Try a sharper, closer photo with the whole code and some white margin.', 'err'); return; }
+    if (!results.length) { status(() => t('notFound'), 'err'); return; }
     await show(results[0], results.length);
-  } catch (err) { console.error(err); status('Error: ' + err.message, 'err'); }
+  } catch (err) { console.error(err); status(() => t('error', err.message), 'err'); }
 }
 
 /* ---------- re-encode ---------- */
@@ -108,24 +183,24 @@ async function show(r, count) {
   const sampled = mat(r.symbol);
   const clean = await reencode(r);
   const kind = r.format === 'DataMatrix' ? 'DataMatrix' : r.format === 'MicroQRCode' ? 'Micro QR' : 'QR Code';
-  let cmp = 'Clean re-encode not possible for this symbol – using modules sampled from the photo.';
-  if (clean) {
-    let diff = 0; for (let i = 0; i < clean.d.length; i++) if ((clean.d[i] === 0) !== (sampled.d[i] === 0)) diff++;
-    cmp = diff === 0 ? 'Identical to the photo' : `${diff} of ${clean.d.length} modules differ from the photo (damage/blur or different encoder choice)`;
-  }
+  let diff = null;
+  if (clean) { diff = 0; for (let i = 0; i < clean.d.length; i++) if ((clean.d[i] === 0) !== (sampled.d[i] === 0)) diff++; }
   current = { fmt: kind, text: r.text, sampled, clean, bytes: r.bytes };
   $('optPhotoModules').checked = !clean;
   $('optPhotoModules').disabled = !clean;
-
-  const rows = [['Type', kind], ['Size', `${sampled.w} × ${sampled.h} modules`]];
-  if (r.format === 'QRCode') rows.push(['Version / EC', `${r.version} / ${r.ecLevel}`]);
-  if (r.format === 'DataMatrix') rows.push(['Symbol', r.version]);
-  rows.push(['Modules', cmp]);
-  if (count > 1) rows.push(['Note', `${count} codes found, showing the first`]);
-  $('info').replaceChildren(...rows.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
+  const renderInfo = () => {
+    const cmp = !clean ? t('cleanNA') : diff === 0 ? t('identical') : t('differs', diff, clean.d.length);
+    const rows = [[t('iType'), kind], [t('iSize'), `${sampled.w} × ${sampled.h} ${t('modUnit')}`]];
+    if (r.format === 'QRCode') rows.push([t('iVerEC'), `${r.version} / ${r.ecLevel}`]);
+    if (r.format === 'DataMatrix') rows.push([t('iSymbol'), r.version]);
+    rows.push([t('iModules'), cmp]);
+    if (count > 1) rows.push([t('iNote'), t('multi', count)]);
+    $('info').replaceChildren(...rows.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
+  };
+  rerender = rerender.filter((f) => !f.isInfo); renderInfo.isInfo = true; rerender.push(renderInfo); renderInfo();
   $('content').value = r.text;
   $('result').hidden = false;
-  status('Code recreated ✔', 'ok');
+  status(() => t('created'), 'ok');
   renderPreview();
   $('result').scrollIntoView({ behavior: 'smooth' });
 }
@@ -175,8 +250,68 @@ async function exportAs(fmt) {
 }
 document.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => exportAs(b.dataset.fmt)));
 $('btnCopy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(current.text); status('Content copied', 'ok'); }
-  catch { $('content').select(); status('Select & copy manually', ''); }
+  try { await navigator.clipboard.writeText(current.text); status(() => t('copied'), 'ok'); }
+  catch { $('content').select(); status(() => t('copyManual')); }
 });
+
+
+/* ---------- settings ---------- */
+const sheet = $('settings');
+let appCodeDrawn = false;
+async function drawAppCode() {
+  if (appCodeDrawn) return;
+  const w = await Z.writeBarcode(APP_URL, { format: 'DataMatrix', withQuietZones: false, options: 'forceSquare' });
+  if (w.error || !w.symbol) return;
+  drawCanvas($('appCode'), mat(w.symbol), 12, 4);
+  appCodeDrawn = true;
+}
+function openSettings() { sheet.hidden = false; $('btnSetClose').focus(); drawAppCode(); if (!updState) checkUpdate(); }
+function closeSettings() { sheet.hidden = true; $('btnSettings').focus(); }
+$('btnSettings').addEventListener('click', openSettings);
+$('btnSetClose').addEventListener('click', closeSettings);
+sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSettings(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) closeSettings(); });
+
+$('setLang').value = langPref;
+$('setLang').addEventListener('change', (e) => { langPref = e.target.value; store.set('lang', langPref === 'auto' ? null : langPref); applyLang(); });
+$('setTheme').value = themePref;
+$('setTheme').addEventListener('change', (e) => { themePref = e.target.value; store.set('theme', themePref === 'auto' ? null : themePref); applyTheme(); });
+
+/* ---------- updates ---------- */
+let updState = null; // null | 'checking' | 'latest' | 'available' | 'failed'
+let latestVersion = null;
+const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+function renderUpdate() {
+  const msg = { checking: t('checking'), latest: t('upToDate'), available: latestVersion ? t('updateAvail', latestVersion) : '', failed: t('updateFail') }[updState] || '';
+  $('updMsg').textContent = msg;
+  $('btnUpdNow').hidden = updState !== 'available';
+  $('updDot').hidden = updState !== 'available';
+  $('btnUpdCheck').disabled = updState === 'checking';
+}
+rerender.push(renderUpdate);
+async function checkUpdate() {
+  updState = 'checking'; renderUpdate();
+  try {
+    const res = await fetch('app.js?_=' + Date.now(), { cache: 'no-store' });
+    const m = (await res.text()).match(/const VERSION = '([\d.]+)'/);
+    if (!res.ok || !m) throw new Error('bad response');
+    latestVersion = m[1];
+    updState = newer(latestVersion, VERSION) ? 'available' : 'latest';
+  } catch { updState = 'failed'; }
+  renderUpdate();
+}
+$('btnUpdCheck').addEventListener('click', checkUpdate);
+$('btnUpdNow').addEventListener('click', async () => {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await reg?.update();
+    if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+  } catch {}
+  location.reload();
+});
+
+applyTheme();
+applyLang();
+checkUpdate(); // silent background check on start: shows a dot on the gear if an update exists
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

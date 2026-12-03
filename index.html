@@ -12,47 +12,49 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>(function(){try{var m=localStorage.getItem("theme");if(m==="light"||m==="dark")document.documentElement.dataset.theme=m}catch(e){}})()</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <img src="icons/icon.svg" alt="" width="40" height="40">
-  <div><h1>Code Recreator</h1><p>Photo of a QR / DataMatrix code → clean digital copy</p></div>
+  <div class="title"><h1>Code Recreator</h1><p data-i18n="tagline"></p></div>
+  <button id="btnSettings" class="icon-btn" aria-label="Settings" data-i18n-aria="settings">⚙️<span id="updDot" hidden></span></button>
 </header>
 
 <main>
   <section class="card" id="source">
     <div class="buttons">
-      <button id="btnLive" class="primary">📷 Camera</button>
-      <label class="btn">📸 Take photo<input type="file" id="inCapture" accept="image/*" capture="environment" hidden></label>
-      <label class="btn">🖼️ Photo library<input type="file" id="inPhoto" accept="image/*" hidden></label>
-      <label class="btn">📁 Choose file<input type="file" id="inFile" accept="image/*,.heic,.heif,.png,.jpg,.jpeg,.webp,.bmp,.gif" hidden></label>
+      <button id="btnLive" class="primary">📷 <span data-i18n="camera"></span></button>
+      <label class="btn">📸 <span data-i18n="takePhoto"></span><input type="file" id="inCapture" accept="image/*" capture="environment" hidden></label>
+      <label class="btn">🖼️ <span data-i18n="library"></span><input type="file" id="inPhoto" accept="image/*" hidden></label>
+      <label class="btn">📁 <span data-i18n="chooseFile"></span><input type="file" id="inFile" accept="image/*,.heic,.heif,.png,.jpg,.jpeg,.webp,.bmp,.gif" hidden></label>
     </div>
-    <p class="hint">Tip: you can also drop an image anywhere on this page.</p>
+    <p class="hint" data-i18n="hint"></p>
     <div id="status" role="status"></div>
     <canvas id="photo" hidden></canvas>
   </section>
 
   <section class="card" id="result" hidden>
-    <h2>Result</h2>
+    <h2 data-i18n="result"></h2>
     <div class="preview"><canvas id="preview"></canvas></div>
     <dl id="info"></dl>
-    <label class="field">Content
+    <label class="field"><span data-i18n="content"></span>
       <textarea id="content" readonly rows="3"></textarea>
     </label>
     <div class="row">
-      <button id="btnCopy">Copy content</button>
+      <button id="btnCopy" data-i18n="copy"></button>
     </div>
 
-    <h3>Export</h3>
+    <h3 data-i18n="export"></h3>
     <div class="options">
-      <label>Module size <select id="optScale">
+      <label><span data-i18n="moduleSize"></span> <select id="optScale">
         <option value="4">4 px</option><option value="8">8 px</option>
         <option value="12" selected>12 px</option><option value="20">20 px</option><option value="40">40 px</option>
       </select></label>
-      <label>Quiet zone <select id="optQuiet">
-        <option value="0">none</option><option value="1">1 module</option>
-        <option value="2">2 modules</option><option value="4" selected>4 modules</option>
+      <label><span data-i18n="quietZone"></span> <select id="optQuiet">
+        <option value="0" data-i18n="qNone"></option><option value="1" data-i18n="q1"></option>
+        <option value="2" data-i18n="q2"></option><option value="4" data-i18n="q4" selected></option>
       </select></label>
     </div>
     <div class="buttons three">
@@ -60,19 +62,44 @@
       <button class="primary" data-fmt="jpeg">JPEG</button>
       <button class="primary" data-fmt="svg">SVG</button>
     </div>
-    <label class="check"><input type="checkbox" id="optPhotoModules"> Use modules exactly as sampled from the photo (instead of clean re-encoding)</label>
+    <label class="check"><input type="checkbox" id="optPhotoModules"> <span data-i18n="usePhoto"></span></label>
   </section>
 </main>
 
 <div id="live" hidden>
   <video id="video" playsinline muted autoplay></video>
   <div class="live-bar">
-    <button id="btnSnap" class="primary">Capture</button>
-    <button id="btnClose">Cancel</button>
+    <button id="btnSnap" class="primary" data-i18n="capture"></button>
+    <button id="btnClose" data-i18n="cancel"></button>
   </div>
 </div>
 
-<footer>v<span id="ver"></span> · everything runs on your device, nothing is uploaded</footer>
+<div id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="setTitle" data-i18n="settings"></h2><button id="btnSetClose" class="icon-btn" aria-label="Close" data-i18n-aria="close">✕</button></div>
+    <div class="sheet-body">
+      <label class="setrow"><span data-i18n="language"></span>
+        <select id="setLang"><option value="auto" data-i18n="auto"></option><option value="en">English</option><option value="de">Deutsch</option></select></label>
+      <label class="setrow"><span data-i18n="appearance"></span>
+        <select id="setTheme"><option value="auto" data-i18n="auto"></option><option value="light" data-i18n="light"></option><option value="dark" data-i18n="dark"></option></select></label>
+
+      <h3 data-i18n="updates"></h3>
+      <div class="setrow"><span data-i18n="version"></span><b>v<span id="ver2"></span></b></div>
+      <div id="updMsg" class="hint"></div>
+      <div class="buttons upd"><button id="btnUpdCheck" data-i18n="checkUpdates"></button><button id="btnUpdNow" class="primary" data-i18n="updateNow" hidden></button></div>
+
+      <h3 data-i18n="about"></h3>
+      <a class="btn linkbtn" href="https://github.com/StefanRiese/code-recreator" target="_blank" rel="noopener">GitHub ↗</a>
+
+      <h3 data-i18n="shareApp"></h3>
+      <div class="qrbox"><canvas id="appCode" aria-label="DataMatrix"></canvas></div>
+      <p class="hint center">stefanriese.github.io/code-recreator</p>
+      <p class="hint center" data-i18n="shareHint"></p>
+    </div>
+  </div>
+</div>
+
+<footer>v<span id="ver"></span> · <span data-i18n="footer"></span></footer>
 
 <script src="vendor/zxing-full.iife.js"></script>
 <script src="app.js"></script>

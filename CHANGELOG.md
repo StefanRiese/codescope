@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.2.0] - 2026-12-03
+
+### Added
+- Settings sheet (⚙️ in the header) with language (automatic / English / Deutsch), appearance (automatic / light / dark), version number, update check with "Update now" button, GitHub link and a DataMatrix code linking to the web app.
+- German translation of the whole UI.
+- Light/dark theme switch; choices are remembered.
+- Silent update check on start; a red dot on the gear indicates a new version.
+
 ## [0.1.6] - 2026-12-03
 
 ### Fixed

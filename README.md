@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=0.1.6" width="128" alt="Code Recreator icon">
+  <img src="icons/icon-192.png?v=0.2.0" width="128" alt="Code Recreator icon">
 </p>
 
 <h1 align="center">Code Recreator</h1>
@@ -32,6 +32,16 @@ Built for the iPhone, runs entirely in the browser. No server, no upload.
    - **Photo library** – import an existing photo
    - **Choose file** – any image file (Files app, iCloud, …)
 4. Check the result, choose module size / quiet zone, then export **PNG**, **JPEG** or **SVG**. On a phone the iOS share sheet opens (*Save Image*, *Save to Files*, AirDrop, …).
+
+## Settings
+
+Tap the ⚙️ in the header:
+
+- **Language:** automatic, English or Deutsch
+- **Appearance:** automatic, light or dark
+- **Updates:** shows the installed version, checks GitHub for a newer one (a red dot on the gear appears automatically) and updates with one tap
+- **GitHub:** link to this repository
+- **Share this app:** DataMatrix code with the link to the web app. The iPhone camera app doesn't read DataMatrix, so scan it with this app
 
 ## How it works
 
