@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.2.1] - 2026-12-03
+
+### Fixed
+- Settings is now a full-screen page that respects the iPhone safe areas (Dynamic Island / notch / home indicator), so nothing is hidden behind the island.
+- Settings content scrolls reliably, the page behind it no longer scrolls.
+- Added a clear "‹ Back" button in the settings header.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

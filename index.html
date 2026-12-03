@@ -76,8 +76,8 @@
 
 <div id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
   <div class="sheet">
-    <div class="sheet-head"><h2 id="setTitle" data-i18n="settings"></h2><button id="btnSetClose" class="icon-btn" aria-label="Close" data-i18n-aria="close">✕</button></div>
-    <div class="sheet-body">
+    <div class="sheet-head"><button id="btnSetClose" class="backbtn">‹ <span data-i18n="back"></span></button><h2 id="setTitle" data-i18n="settings"></h2><span class="head-spacer"></span></div>
+    <div class="sheet-body" id="settingsBody">
       <label class="setrow"><span data-i18n="language"></span>
         <select id="setLang"><option value="auto" data-i18n="auto"></option><option value="en">English</option><option value="de">Deutsch</option></select></label>
       <label class="setrow"><span data-i18n="appearance"></span>

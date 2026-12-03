@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -13,7 +13,7 @@ const APP_URL = 'https://stefanriese.github.io/code-recreator/';
 /* ---------- i18n ---------- */
 const STR = {
   en: {
-    tagline: 'Photo of a QR / DataMatrix code → clean digital copy', settings: 'Settings', close: 'Close',
+    tagline: 'Photo of a QR / DataMatrix code → clean digital copy', settings: 'Settings', back: 'Back',
     camera: 'Camera', takePhoto: 'Take photo', library: 'Photo library', chooseFile: 'Choose file',
     hint: 'Tip: you can also drop an image anywhere on this page.',
     result: 'Result', content: 'Content', copy: 'Copy content', export: 'Export', moduleSize: 'Module size', quietZone: 'Quiet zone',
@@ -36,7 +36,7 @@ const STR = {
     multi: (n) => `${n} codes found, showing the first`,
   },
   de: {
-    tagline: 'Foto eines QR-/DataMatrix-Codes → saubere digitale Kopie', settings: 'Einstellungen', close: 'Schließen',
+    tagline: 'Foto eines QR-/DataMatrix-Codes → saubere digitale Kopie', settings: 'Einstellungen', back: 'Zurück',
     camera: 'Kamera', takePhoto: 'Foto aufnehmen', library: 'Fotomediathek', chooseFile: 'Datei wählen',
     hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.',
     result: 'Ergebnis', content: 'Inhalt', copy: 'Inhalt kopieren', export: 'Exportieren', moduleSize: 'Modulgröße', quietZone: 'Ruhezone',
@@ -265,8 +265,8 @@ async function drawAppCode() {
   drawCanvas($('appCode'), mat(w.symbol), 12, 4);
   appCodeDrawn = true;
 }
-function openSettings() { sheet.hidden = false; $('btnSetClose').focus(); drawAppCode(); if (!updState) checkUpdate(); }
-function closeSettings() { sheet.hidden = true; $('btnSettings').focus(); }
+function openSettings() { sheet.hidden = false; document.body.classList.add('modal'); $('settingsBody').scrollTop = 0; $('btnSetClose').focus(); drawAppCode(); if (!updState) checkUpdate(); }
+function closeSettings() { sheet.hidden = true; document.body.classList.remove('modal'); $('btnSettings').focus(); }
 $('btnSettings').addEventListener('click', openSettings);
 $('btnSetClose').addEventListener('click', closeSettings);
 sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSettings(); });
