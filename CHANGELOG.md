@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- DataMatrix code in the README that opens the app when scanned.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added
