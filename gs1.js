@@ -274,3 +274,55 @@ function gs1DetectRaw(raw) {
   return pairs;
 }
 const gs1Hri = (pairs) => pairs.map((p) => `(${p.ai})${p.value}`).join('');
+
+/* ---------- GS1 Digital Link (URL form; compressed links are not decoded) ----------
+   Hand-coded from the GS1 Digital Link standard (not generated from the syntax dictionary):
+   key AI -> qualifier AIs in their required path order. */
+const DL_KEYS = {
+  '00': [], '01': ['22', '10', '21'], '253': [], '255': [], '401': [], '402': [], '414': ['254'], '417': [],
+  '8003': [], '8004': [], '8006': ['22', '10', '21'], '8010': ['8011'], '8013': [], '8017': ['8019'], '8018': ['8019'],
+};
+/* Returns { pairs, other:[[k,v]], prefix, errors:[{ai,k,a}] } or null when the text is not a Digital Link. */
+function gs1DigitalLink(text) {
+  let u; try { u = new URL(text.trim()); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol) || /\s/.test(text.trim())) return null;
+  const segs = u.pathname.split('/').slice(1); if (segs[segs.length - 1] === '') segs.pop();
+  let at = -1;
+  for (let i = 0; i + 1 < segs.length; i++) if (DL_KEYS[segs[i]] && (segs.length - i) % 2 === 0) { at = i; break; }
+  if (at < 0) return null;
+  const errors = [], pairs = [];
+  let bad = false;
+  const dec = (s) => { try { return decodeURIComponent(s); } catch { bad = true; return s; } };
+  for (let i = at; i < segs.length; i += 2) pairs.push({ ai: segs[i], value: dec(segs[i + 1]), path: true });
+  const key = pairs[0].ai, allowed = DL_KEYS[key];
+  let last = -1;
+  for (const p of pairs.slice(1)) {
+    const idx = allowed.indexOf(p.ai);
+    if (idx < 0) errors.push({ ai: p.ai, k: 'eDlQual', a: [p.ai, key] });
+    else if (idx < last) errors.push({ ai: p.ai, k: 'eDlOrder', a: [p.ai] });
+    else last = idx;
+  }
+  const other = [];
+  for (const [k, v] of u.searchParams) {
+    if (/^\d{2,4}$/.test(k) && GS1_AIS[k]) {
+      if (DL_KEYS[k] && !allowed.includes(k)) errors.push({ ai: k, k: 'eDlKeyQuery', a: [k] });
+      else if (allowed.includes(k)) errors.push({ ai: k, k: 'eDlQualQuery', a: [k] });
+      pairs.push({ ai: k, value: v });
+    } else other.push([k, v]);
+  }
+  const seen = new Set();
+  for (const p of pairs) { if (seen.has(p.ai)) errors.push({ ai: p.ai, k: 'eDlDup', a: [p.ai] }); seen.add(p.ai); }
+  if (bad) errors.push({ ai: key, k: 'eEncoding', a: [] });
+  return { pairs, other, prefix: u.origin + (at ? '/' + segs.slice(0, at).join('/') : ''), errors };
+}
+function gs1DigitalLinkItems(text) {
+  const dl = gs1DigitalLink(text); if (!dl) return null;
+  const items = gs1Items(dl.pairs, '');
+  const used = new Set();
+  for (const e of dl.errors) {
+    const it = items.find((x) => x.ai === e.ai && !used.has(x.ai + e.k));
+    if (it) { used.add(it.ai + e.k); it.errors.push({ k: e.k, a: e.a }); it.ok = false; it.csumOk = false; it.pretty = it.errors.length ? null : it.pretty; }
+  }
+  items.dl = { prefix: dl.prefix, other: dl.other };
+  return items;
+}

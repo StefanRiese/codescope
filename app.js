@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -18,6 +18,7 @@ const STR = {
     hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)', savePhoto: 'Save photo to Photos',
     result: 'Result', content: 'Content', gs1Title: 'GS1 application identifiers', gs1Unknown: 'Unknown application identifier', okcd: 'check digit OK',
     ruKey: 'Verification key (crypto tail)', ruSig: 'Verification code / crypto signature (crypto tail)', ruShort: 'Verification code (short crypto tail)',
+    gs1Dl: (n) => `GS1 Digital Link (${n} application identifiers)`, iDlOther: 'Other parameters', eDlQual: (a, k) => `AI ${a} is not a valid qualifier of key ${k}`, eDlOrder: (a) => `Qualifier ${a} is in the wrong order in the path`, eDlKeyQuery: (a) => `Key AI ${a} does not belong in the query string`, eDlQualQuery: (a) => `Qualifier ${a} must be in the path, not in the query string`, eDlDup: (a) => `AI ${a} appears more than once`,
     ruInfo: 'Russian marking code (Честный ЗНАК) – signature is not verified', iMarking: 'Marking', gs1FmtNoFlag: (n) => `GS1 element string without GS1 flag (${n} application identifiers)`,
     gs1Bad: (n, t) => `${n} of ${t} application identifiers do not conform to the GS1 syntax`, gs1Good: (t) => `All ${t} application identifiers conform to the GS1 syntax`, empty: '(empty)', gs1BadInfo: (n) => `${n} invalid`,
     eUnknown: 'Unknown application identifier (not in the GS1 syntax dictionary)', eLen: (f, e) => `Length ${f}, expected ${e}`, eChars: (c) => `Illegal characters: ${c}`,
@@ -50,6 +51,7 @@ const STR = {
     hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)', savePhoto: 'Foto in Fotos sichern',
     result: 'Ergebnis', content: 'Inhalt', gs1Title: 'GS1-Datenbezeichner (AI)', gs1Unknown: 'Unbekannter Datenbezeichner', okcd: 'Prüfziffer korrekt',
     ruKey: 'Prüfschlüssel (Krypto-Teil)', ruSig: 'Prüfcode / kryptografische Signatur (Krypto-Teil)', ruShort: 'Prüfcode (kurzer Krypto-Teil)',
+    gs1Dl: (n) => `GS1 Digital Link (${n} Datenbezeichner)`, iDlOther: 'Weitere Parameter', eDlQual: (a, k) => `AI ${a} ist kein gültiges Qualifier-Merkmal von Schlüssel ${k}`, eDlOrder: (a) => `Qualifier ${a} steht im Pfad in der falschen Reihenfolge`, eDlKeyQuery: (a) => `Schlüssel-AI ${a} gehört nicht in den Query-String`, eDlQualQuery: (a) => `Qualifier ${a} muss im Pfad stehen, nicht im Query-String`, eDlDup: (a) => `AI ${a} kommt mehrfach vor`,
     ruInfo: 'Russischer Kennzeichnungscode (Честный ЗНАК) – Signatur wird nicht geprüft', iMarking: 'Kennzeichnung', gs1FmtNoFlag: (n) => `GS1-Elementstring ohne GS1-Kennung (${n} Datenbezeichner)`,
     gs1Bad: (n, t) => `${n} von ${t} Datenbezeichnern entsprechen nicht der GS1-Syntax`, gs1Good: (t) => `Alle ${t} Datenbezeichner entsprechen der GS1-Syntax`, empty: '(leer)', gs1BadInfo: (n) => `${n} ungültig`,
     eUnknown: 'Unbekannter Datenbezeichner (nicht im GS1-Syntaxverzeichnis)', eLen: (f, e) => `Länge ${f}, erwartet ${e}`, eChars: (c) => `Ungültige Zeichen: ${c}`,
@@ -186,6 +188,7 @@ async function show(r, count, my) {
   $('optPhotoModules').disabled = !clean;
   let gs1 = null, gs1Flag = true, displayText = r.text;
   if (r.contentType === 'GS1') gs1 = parseGS1(r.text);
+  else if ((gs1 = gs1DigitalLinkItems(r.text))) { /* GS1 Digital Link: the URL stays the content */ }
   else { // GS1 element string without the GS1 flag (FNC1)? decode raw bytes so that group separators are real characters
     let raw; try { raw = r.bytes && r.bytes.length ? new TextDecoder().decode(r.bytes) : r.text; } catch { raw = r.text; }
     const pairs = gs1DetectRaw(raw);
@@ -198,7 +201,9 @@ async function show(r, count, my) {
     const rows = [[t('iType'), kind], [t('iSize'), `${sampled.w} × ${sampled.h} ${t('modUnit')}`]];
     if (r.format === 'QRCode') rows.push([t('iVerEC'), `${r.version} / ${r.ecLevel}`]);
     if (r.format === 'DataMatrix') rows.push([t('iSymbol'), r.version]);
-    if (gs1) rows.push([t('iFormat'), (gs1Flag ? t('gs1Fmt', gs1.length) : t('gs1FmtNoFlag', gs1.length)) + (gs1Bad ? ' – ' + t('gs1BadInfo', gs1Bad) : '')]);
+    if (gs1 && gs1.dl) rows.push([t('iFormat'), t('gs1Dl', gs1.length) + (gs1Bad ? ' – ' + t('gs1BadInfo', gs1Bad) : '')]);
+    else if (gs1) rows.push([t('iFormat'), (gs1Flag ? t('gs1Fmt', gs1.length) : t('gs1FmtNoFlag', gs1.length)) + (gs1Bad ? ' – ' + t('gs1BadInfo', gs1Bad) : '')]);
+    if (gs1 && gs1.dl && gs1.dl.other.length) rows.push([t('iDlOther'), gs1.dl.other.map(([k, v]) => k + '=' + v).join(' · ')]);
     if (gs1 && gs1.marking === 'ru') rows.push([t('iMarking'), t('ruInfo')]);
     rows.push([t('iModules'), cmp]);
     if (count > 1) rows.push([t('iNote'), t('multi', count)]);

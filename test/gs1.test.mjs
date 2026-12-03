@@ -86,3 +86,42 @@ test('no Russian marking label without GTIN + serial', () => {
   assert.equal(app.gs1Items([{ ai: '91', value: 'EE06' }], '').marking, undefined);
   assert.equal(app.gs1Items([{ ai: '01', value: G }, { ai: '91', value: 'EE06' }], '').marking, undefined);
 });
+
+/* ---------- GS1 Digital Link ---------- */
+const dl = (u) => { const i = app.gs1DigitalLinkItems(u); return i && Object.assign(plain(i), { dl: plain(i.dl) }); };
+
+test('Digital Link: key, qualifiers and data attributes are split into AIs', () => {
+  const i = dl(`https://id.gs1.org/01/${G}/10/LOT%2F42/21/SN9?17=271231&3103=000750&linkType=gs1:pip`);
+  assert.deepEqual(i.map((x) => x.ai), ['01', '10', '21', '17', '3103']);
+  assert.equal(i[1].value, 'LOT/42', 'percent-decoding');
+  assert.ok(i.every((x) => x.ok), JSON.stringify(i.filter((x) => !x.ok)));
+  assert.equal(i[3].pretty, '2027-12-31');
+  assert.deepEqual(i.dl.other, [['linkType', 'gs1:pip']]);
+});
+
+test('Digital Link: path prefix, other keys (SSCC, GLN extension) and trailing slash', () => {
+  assert.deepEqual(dl('https://example.com/brand/products/00/340123450000000018/')?.map((x) => x.ai), ['00']);
+  assert.equal(dl('https://example.com/brand/products/00/340123450000000018').dl.prefix, 'https://example.com/brand/products');
+  assert.deepEqual(dl('https://example.com/414/9501101020917/254/EXT1').map((x) => x.ai), ['414', '254']);
+});
+
+test('Digital Link: invalid values are flagged like any GS1 element', () => {
+  const i = dl('https://id.gs1.org/01/09501101530004/10/AB~C?17=271331');
+  assert.deepEqual(i.map((x) => x.ok), [false, false, false]);
+  assert.equal(i[0].errors[0].k, 'eCsum');
+});
+
+test('Digital Link: structural errors', () => {
+  const k = (u) => dl(u).flatMap((x) => x.errors.map((e) => x.ai + ':' + e.k));
+  assert.ok(k(`https://x.org/01/${G}/17/271231`).includes('17:eDlQual'));
+  assert.ok(k(`https://x.org/01/${G}/21/A/10/B`).includes('10:eDlOrder'));
+  assert.ok(k(`https://x.org/01/${G}?10=LOT`).includes('10:eDlQualQuery'));
+  assert.ok(k(`https://x.org/01/${G}?01=${G}`).includes('01:eDlDup'));
+  assert.ok(k(`https://x.org/01/${G}?00=340123450000000018`).includes('00:eDlKeyQuery'));
+  assert.ok(k(`https://x.org/01/${G}/10/A%ZZ`).includes('01:eEncoding') || k(`https://x.org/01/${G}/10/A%ZZ`).includes('10:eEncoding'));
+});
+
+test('Digital Link: ordinary URLs and compressed links are not treated as GS1', () => {
+  for (const u of ['https://example.com/', 'https://example.com/products/42', 'https://example.com/?01=1', 'https://example.com/01/abc/extra', 'ftp://x.org/01/' + G, 'not a url', 'https://id.gs1.org/gtin/abcdEFGH12-_', 'https://example.com/a b/01/' + G])
+    assert.equal(app.gs1DigitalLinkItems(u), null, u);
+});

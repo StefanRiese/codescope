@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=0.8.0" width="128" alt="Code Recreator icon">
+  <img src="icons/icon-192.png?v=0.9.0" width="128" alt="Code Recreator icon">
 </p>
 
 <h1 align="center">Code Recreator</h1>
@@ -58,6 +58,8 @@ If the code is a GS1 symbol (GS1 DataMatrix, GS1 QR), the content is split into 
 GS1 codes are re-encoded as GS1 (FNC1), so the recreated modules stay identical to the photo.
 
 **Without the GS1 flag:** some DataMatrix codes carry GS1 element strings with group separators but lack the GS1/FNC1 marker. These are detected as well (marked "without GS1 flag"), re-encoded byte for byte, and checked like any other GS1 content. Plain text, digit-only strings and URLs are not mistaken for GS1.
+
+**GS1 Digital Link:** a QR code holding a Digital Link URL such as `https://id.gs1.org/01/09501101530003/10/LOT42?17=271231` is split into its application identifiers (key and qualifiers from the path, data attributes from the query) and validated like any other GS1 content. The URL stays the content, so the recreated code is unchanged. Other query parameters (`linkType`, `utm_…`) are listed but not checked. The structure is checked as well: the key must come first, qualifiers must be valid for that key and in order (for example `10` and `21` under `01`), and key or qualifier AIs must not be in the query string. Compressed Digital Links are not decoded and are shown as plain URLs. The key/qualifier table is hand-coded from the GS1 Digital Link standard (the rest of the GS1 data is generated from the official dictionary).
 
 **Russian marking codes (Честный ЗНАК):** `(01)GTIN(21)serial` followed by `(91)` key and `(92)` signature, or the short `(93)` tail, is recognised and labelled. Only the syntax is checked, the cryptographic signature is not verified.
 

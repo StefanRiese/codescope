@@ -15,9 +15,9 @@ export async function loadZXing() {
 }
 
 export function loadApp(Z) {
-  const ctx = vm.createContext({ TextDecoder, TextEncoder, Z });
+  const ctx = vm.createContext({ TextDecoder, TextEncoder, URL, Z });
   const files = ['gs1-data.js', 'gs1.js', 'recreate.js'];
-  vm.runInContext(files.map(read).join('\n') + ';this.api={parseGS1,gs1DetectRaw,gs1Hri,gs1Items,gs1Validate,LINT,GS1_AIS,reencode,mat};', ctx);
+  vm.runInContext(files.map(read).join('\n') + ';this.api={gs1DigitalLink,gs1DigitalLinkItems,parseGS1,gs1DetectRaw,gs1Hri,gs1Items,gs1Validate,LINT,GS1_AIS,reencode,mat};', ctx);
   return ctx.api;
 }
 

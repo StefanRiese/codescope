@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.9.0] - 2026-12-03
+
+### Added
+- **GS1 Digital Link:** QR codes (or DataMatrix) holding a Digital Link URL are split into their application identifiers, listed with meaning and interpretation, and validated (values and structure: key first, valid and ordered qualifiers, no key or qualifier AIs in the query string, no duplicates). Non-GS1 query parameters are listed separately. The URL remains the content, so the recreated code is identical. Compressed Digital Links are not decoded.
+- Tests for Digital Link parsing, a round trip and the browser flow.
+
 ## [0.8.0] - 2026-12-03
 
 ### Added

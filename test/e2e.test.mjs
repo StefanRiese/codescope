@@ -112,6 +112,26 @@ test('GS1 DataMatrix: application identifiers listed, all conform', async () => 
   await done(s);
 });
 
+test('GS1 Digital Link QR: URL stays the content, AIs are listed', async () => {
+  const s = await open(); const { page } = s;
+  const url = 'https://id.gs1.org/01/09501101530003/10/LOT42?17=271231&utm=x';
+  await load(page, await photo(page, 'QRCode', url, 'ecLevel=M'));
+  assert.equal(await page.inputValue('#content'), url);
+  assert.match(await text(page, '#info'), /GS1 Digital Link \(3 application identifiers\).*utm=x.*Identical to the photo/);
+  assert.equal(await page.$$eval('#gs1List .ai', (a) => a.length), 3);
+  assert.match(await text(page, '.gs1-banner.good'), /All 3/);
+  await done(s);
+});
+
+test('GS1 Digital Link with a wrong check digit is highlighted in red', async () => {
+  const s = await open(); const { page } = s;
+  await load(page, await photo(page, 'QRCode', 'https://id.gs1.org/01/09501101530004/10/LOT42', 'ecLevel=M'));
+  assert.equal(await page.$$eval('#gs1List .ai.invalid', (a) => a.length), 1);
+  assert.match(await text(page, '#gs1List .ai.invalid'), /Check digit incorrect/);
+  assert.equal(await page.$eval('#content', (e) => e.classList.contains('bad')), true);
+  await done(s);
+});
+
 test('Russian marking code without GS1 flag: detected and labelled', async () => {
   const s = await open(); const { page } = s;
   const sig = 'dGVzdHNpZ25hdHVyZS9BQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWmFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6'.slice(0, 88);

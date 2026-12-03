@@ -85,3 +85,11 @@ test('inverted (light on dark) codes are decoded', async () => {
   const inverted = (s) => { const img = toImage(s); for (let i = 0; i < img.data.length; i += 4) { img.data[i] = img.data[i + 1] = img.data[i + 2] = 255 - img.data[i]; } return img; };
   await roundtrip('QRCode', 'inverted', { options: 'ecLevel=M' }, { image: inverted });
 });
+
+test('GS1 Digital Link QR is reproduced as plain URL text', async () => {
+  const url = 'https://id.gs1.org/01/09501101530003/10/LOT42/21/SN9?17=271231';
+  for (const ec of ['L', 'M', 'Q']) await roundtrip('QRCode', url, { options: `ecLevel=${ec}` });
+  const r = await roundtrip('DataMatrix', url);
+  assert.equal(r.contentType, 'Text');
+  assert.equal(app.gs1DigitalLinkItems(r.text).length, 4);
+});
