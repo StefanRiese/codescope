@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -17,6 +17,8 @@ const STR = {
     takePhoto: 'Take photo', library: 'Photo library',
     hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)', savePhoto: 'Save photo to Photos',
     result: 'Result', content: 'Content', gs1Title: 'GS1 application identifiers', gs1Unknown: 'Unknown application identifier', okcd: 'check digit OK',
+    ruKey: 'Verification key (crypto tail)', ruSig: 'Verification code / crypto signature (crypto tail)', ruShort: 'Verification code (short crypto tail)',
+    ruInfo: 'Russian marking code (Честный ЗНАК) – signature is not verified', iMarking: 'Marking', gs1FmtNoFlag: (n) => `GS1 element string without GS1 flag (${n} application identifiers)`,
     gs1Bad: (n, t) => `${n} of ${t} application identifiers do not conform to the GS1 syntax`, gs1Good: (t) => `All ${t} application identifiers conform to the GS1 syntax`, empty: '(empty)', gs1BadInfo: (n) => `${n} invalid`,
     eUnknown: 'Unknown application identifier (not in the GS1 syntax dictionary)', eLen: (f, e) => `Length ${f}, expected ${e}`, eChars: (c) => `Illegal characters: ${c}`,
     eCsum: (x) => `Check digit incorrect (expected ${x})`, eCsumAlpha: 'Check characters incorrect', eDate: 'Not a valid date', eTime: 'Not a valid time',
@@ -47,6 +49,8 @@ const STR = {
     takePhoto: 'Foto aufnehmen', library: 'Fotomediathek',
     hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)', savePhoto: 'Foto in Fotos sichern',
     result: 'Ergebnis', content: 'Inhalt', gs1Title: 'GS1-Datenbezeichner (AI)', gs1Unknown: 'Unbekannter Datenbezeichner', okcd: 'Prüfziffer korrekt',
+    ruKey: 'Prüfschlüssel (Krypto-Teil)', ruSig: 'Prüfcode / kryptografische Signatur (Krypto-Teil)', ruShort: 'Prüfcode (kurzer Krypto-Teil)',
+    ruInfo: 'Russischer Kennzeichnungscode (Честный ЗНАК) – Signatur wird nicht geprüft', iMarking: 'Kennzeichnung', gs1FmtNoFlag: (n) => `GS1-Elementstring ohne GS1-Kennung (${n} Datenbezeichner)`,
     gs1Bad: (n, t) => `${n} von ${t} Datenbezeichnern entsprechen nicht der GS1-Syntax`, gs1Good: (t) => `Alle ${t} Datenbezeichner entsprechen der GS1-Syntax`, empty: '(leer)', gs1BadInfo: (n) => `${n} ungültig`,
     eUnknown: 'Unbekannter Datenbezeichner (nicht im GS1-Syntaxverzeichnis)', eLen: (f, e) => `Länge ${f}, erwartet ${e}`, eChars: (c) => `Ungültige Zeichen: ${c}`,
     eCsum: (x) => `Prüfziffer falsch (erwartet ${x})`, eCsumAlpha: 'Prüfzeichen falsch', eDate: 'Kein gültiges Datum', eTime: 'Keine gültige Uhrzeit',
@@ -170,36 +174,9 @@ async function processBlob(blob, fromCamera = false) {
 }
 
 /* ---------- re-encode ---------- */
-const mat = (sym) => ({ w: sym.width, h: sym.height, d: sym.data }); // data: 0 = dark
-const dark = (m, x, y) => m.d[y * m.w + x] === 0;
-
-async function reencode(r) {
-  const base = { withQuietZones: false };
-  const same = (w) => w.symbol && w.symbol.width === r.symbol.width && w.symbol.height === r.symbol.height;
-  const gs1 = r.contentType === 'GS1';
-  const inputs = gs1 ? [r.text] : [r.text, r.bytes];
-  const g = gs1 ? 'gs1,' : '';
-  if (r.format === 'QRCode') {
-    let ext = {}; try { ext = JSON.parse(r.extra || '{}'); } catch {}
-    const o = `${g}ecLevel=${r.ecLevel},version=${r.version}` + (ext.DataMask !== undefined ? `,dataMask=${ext.DataMask}` : '');
-    for (const inp of inputs) {
-      const w = await Z.writeBarcode(inp, { ...base, format: 'QRCode', options: o });
-      if (!w.error && same(w)) return mat(w.symbol);
-    }
-  } else if (r.format === 'DataMatrix') {
-    for (const inp of inputs) {
-      for (let v = 1; v <= 48; v++) {
-        const w = await Z.writeBarcode(inp, { ...base, format: 'DataMatrix', options: g + 'version=' + v });
-        if (!w.error && same(w)) return mat(w.symbol);
-      }
-    }
-  }
-  return null;
-}
-
 async function show(r, count, my) {
   const sampled = mat(r.symbol);
-  const clean = await reencode(r);
+  const clean = await reencode(Z, r);
   if (my !== job) return;
   const kind = r.format === 'DataMatrix' ? 'DataMatrix' : r.format === 'MicroQRCode' ? 'Micro QR' : 'QR Code';
   let diff = null;
@@ -207,14 +184,22 @@ async function show(r, count, my) {
   current = { fmt: kind, text: r.text, sampled, clean, bytes: r.bytes };
   $('optPhotoModules').checked = !clean;
   $('optPhotoModules').disabled = !clean;
-  const gs1 = r.contentType === 'GS1' ? parseGS1(r.text) : null;
+  let gs1 = null, gs1Flag = true, displayText = r.text;
+  if (r.contentType === 'GS1') gs1 = parseGS1(r.text);
+  else { // GS1 element string without the GS1 flag (FNC1)? decode raw bytes so that group separators are real characters
+    let raw; try { raw = r.bytes && r.bytes.length ? new TextDecoder().decode(r.bytes) : r.text; } catch { raw = r.text; }
+    const pairs = gs1DetectRaw(raw);
+    if (pairs) { gs1 = gs1Items(pairs, ''); gs1Flag = false; displayText = gs1Hri(pairs); }
+  }
+  current.text = displayText;
   const gs1Bad = gs1 ? gs1.filter((it) => !it.ok).length : 0;
   const renderInfo = () => {
     const cmp = !clean ? t('cleanNA') : diff === 0 ? t('identical') : t('differs', diff, clean.d.length);
     const rows = [[t('iType'), kind], [t('iSize'), `${sampled.w} × ${sampled.h} ${t('modUnit')}`]];
     if (r.format === 'QRCode') rows.push([t('iVerEC'), `${r.version} / ${r.ecLevel}`]);
     if (r.format === 'DataMatrix') rows.push([t('iSymbol'), r.version]);
-    if (gs1) rows.push([t('iFormat'), t('gs1Fmt', gs1.length) + (gs1Bad ? ' – ' + t('gs1BadInfo', gs1Bad) : '')]);
+    if (gs1) rows.push([t('iFormat'), (gs1Flag ? t('gs1Fmt', gs1.length) : t('gs1FmtNoFlag', gs1.length)) + (gs1Bad ? ' – ' + t('gs1BadInfo', gs1Bad) : '')]);
+    if (gs1 && gs1.marking === 'ru') rows.push([t('iMarking'), t('ruInfo')]);
     rows.push([t('iModules'), cmp]);
     if (count > 1) rows.push([t('iNote'), t('multi', count)]);
     $('info').replaceChildren(...rows.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
@@ -229,7 +214,7 @@ async function show(r, count, my) {
       const row = mk('div', 'ai' + (it.ok ? '' : ' invalid'));
       const head = mk('div', 'ai-h' + (it.name ? '' : ' bad'));
       if (it.ai) head.append(mk('code', '', it.ai), ' ');
-      head.append(it.name || (it.ai ? t('gs1Unknown') : ''));
+      head.append(it.nameKey ? t(it.nameKey) : it.name || (it.ai ? t('gs1Unknown') : ''));
       // value with the offending characters marked
       const val = mk('div', 'ai-v'); const marks = new Array(it.value.length).fill(false);
       it.errors.forEach((e) => { if (e.pos !== undefined) for (let k = e.pos; k < e.pos + (e.len || 1) && k < marks.length; k++) marks[k] = true; });
@@ -248,7 +233,7 @@ async function show(r, count, my) {
   };
   const renderAll = () => { renderInfo(); renderGS1(); };
   rerender = rerender.filter((f) => !f.isInfo); renderAll.isInfo = true; rerender.push(renderAll); renderAll();
-  $('content').value = r.text;
+  $('content').value = displayText;
   $('result').hidden = false;
   status(() => t('created'), 'ok');
   renderPreview();

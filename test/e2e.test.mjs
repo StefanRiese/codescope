@@ -1,0 +1,186 @@
+// End-to-end tests: the real app in headless Chromium at phone size, fed with synthetic photos.
+// Run: npm run test:e2e   (set CHROME=/path/to/chrome to use an existing Chromium instead of Playwright's)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { chromium } from 'playwright';
+
+const root = new URL('../', import.meta.url).pathname;
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer(async (q, s) => {
+  const p = normalize(join(root, q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]));
+  if (!p.startsWith(root)) { s.writeHead(403); return s.end(); }
+  try { const b = await readFile(p); s.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' }); s.end(b); } catch { s.writeHead(404); s.end(); }
+});
+await new Promise((r) => server.listen(0, r));
+const URL_ = `http://localhost:${server.address().port}/`;
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+test.after(async () => { await browser.close(); server.close(); });
+
+async function open(opts = {}) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', acceptDownloads: true, ...opts });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto(URL_);
+  return { page, context, errors };
+}
+const done = async ({ context, errors }) => { await context.close(); assert.deepEqual(errors, [], 'no JavaScript errors'); };
+
+/* a synthetic "photo": the code skewed and rotated on grey paper, with noise, as JPEG */
+async function photo(page, format, text, options = '') {
+  const b64 = await page.evaluate(async ({ format, text, options }) => {
+    const w = await ZXingWASM.writeBarcode(text, { format, withQuietZones: false, options });
+    const S = 10, Q = 4, W = (w.symbol.width + 2 * Q) * S, H = (w.symbol.height + 2 * Q) * S;
+    const c = document.createElement('canvas'); c.width = 1400; c.height = 1000;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#999'; ctx.fillRect(0, 0, 1400, 1000);
+    ctx.translate(250, 120); ctx.transform(1, 0.12, -0.08, 1, 0, 0); ctx.rotate(0.05);
+    ctx.fillStyle = '#ececec'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#262626';
+    for (let y = 0; y < w.symbol.height; y++) for (let x = 0; x < w.symbol.width; x++) if (w.symbol.data[y * w.symbol.width + x] === 0) ctx.fillRect((x + Q) * S, (y + Q) * S, S, S);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const id = ctx.getImageData(0, 0, 1400, 1000);
+    let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+    for (let i = 0; i < id.data.length; i += 4) { const n = (rnd() - 0.5) * 24; id.data[i] += n; id.data[i + 1] += n; id.data[i + 2] += n; }
+    ctx.putImageData(id, 0, 0);
+    return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+  }, { format, text, options });
+  return { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(b64, 'base64') };
+}
+const load = async (page, file, input = '#inPhoto') => { await page.setInputFiles(input, file); await page.waitForSelector('#status.ok, #status.err', { timeout: 30000 }); };
+const text = (page, sel) => page.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').trim());
+const visible = (page, sel) => page.$eval(sel, (e) => !e.hidden);
+
+test('starts clean; settings opens and closes', async () => {
+  const s = await open(); const { page } = s;
+  assert.equal(await page.$eval('#btnReset', (e) => e.disabled), true);
+  assert.equal(await visible(page, '#result'), false);
+  await page.click('#btnSettings'); assert.equal(await visible(page, '#settings'), true);
+  assert.match(await text(page, '#settings'), /v\d+\.\d+\.\d+/);
+  await page.click('#btnSetClose'); assert.equal(await visible(page, '#settings'), false);
+  await done(s);
+});
+
+test('QR photo is recreated; photo shown; reset clears everything', async () => {
+  const s = await open(); const { page } = s;
+  await load(page, await photo(page, 'QRCode', 'https://github.com/StefanRiese/code-recreator', 'ecLevel=M'));
+  assert.equal(await page.inputValue('#content'), 'https://github.com/StefanRiese/code-recreator');
+  assert.match(await text(page, '#info'), /QR Code.*33 × 33.*Identical to the photo/);
+  assert.equal(await visible(page, '#photo'), true);
+  assert.equal(await visible(page, '#gs1'), false, 'plain content is not GS1');
+  assert.equal(await visible(page, '#btnSavePhoto'), false, 'library photos have no save button');
+  await page.click('#btnReset');
+  assert.equal(await visible(page, '#result'), false); assert.equal(await visible(page, '#photo'), false);
+  assert.equal(await page.$eval('#btnReset', (e) => e.disabled), true);
+  await done(s);
+});
+
+test('photo taken with the camera input offers "Save photo to Photos"', async () => {
+  const s = await open(); const { page } = s;
+  const file = await photo(page, 'DataMatrix', 'SN:12345-ABCDE/2026');
+  await load(page, file, '#inCapture');
+  assert.equal(await visible(page, '#btnSavePhoto'), true);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnSavePhoto')]);
+  assert.match(dl.suggestedFilename(), /^code-photo-\d{8}-\d{6}\.jpg$/);
+  const saved = Buffer.from(await (await import('node:fs/promises')).readFile(await dl.path()));
+  assert.ok(saved.equals(file.buffer), 'the original file is saved unchanged');
+  await done(s);
+});
+
+test('export as PNG, JPEG and SVG', async () => {
+  const s = await open(); const { page } = s;
+  await load(page, await photo(page, 'QRCode', 'export me', 'ecLevel=M'));
+  const get = async (fmt) => { const [dl] = await Promise.all([page.waitForEvent('download'), page.click(`[data-fmt=${fmt}]`)]); return { name: dl.suggestedFilename(), buf: await (await import('node:fs/promises')).readFile(await dl.path()) }; };
+  const png = await get('png'), jpg = await get('jpeg'), svg = await get('svg');
+  assert.ok(png.name.endsWith('.png') && png.buf.subarray(1, 4).toString() === 'PNG');
+  assert.ok(jpg.name.endsWith('.jpg') && jpg.buf[0] === 0xff && jpg.buf[1] === 0xd8);
+  assert.ok(svg.name.endsWith('.svg') && /<svg[\s\S]*<path/.test(svg.buf.toString()));
+  await done(s);
+});
+
+test('GS1 DataMatrix: application identifiers listed, all conform', async () => {
+  const s = await open(); const { page } = s;
+  await load(page, await photo(page, 'DataMatrix', '(01)09501101530003(17)271231(10)AB-123(21)SN9999(3103)000750', 'gs1'));
+  assert.equal(await page.$$eval('#gs1List .ai', (a) => a.length), 5);
+  assert.equal(await page.$$eval('#gs1List .ai.invalid', (a) => a.length), 0);
+  assert.match(await text(page, '.gs1-banner'), /All 5 application identifiers conform/);
+  const t = await text(page, '#gs1List');
+  assert.match(t, /2027-12-31/); assert.match(t, /0\.750 kg/); assert.match(t, /check digit OK/);
+  assert.match(await text(page, '#info'), /GS1 \(5 application identifiers\).*Identical to the photo/);
+  await done(s);
+});
+
+test('Russian marking code without GS1 flag: detected and labelled', async () => {
+  const s = await open(); const { page } = s;
+  const sig = 'dGVzdHNpZ25hdHVyZS9BQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWmFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6'.slice(0, 88);
+  await load(page, await photo(page, 'DataMatrix', `0109501101530003${'21Xy7_k9Qa!B2cD'}\x1d91EE06\x1d92${sig}`));
+  assert.match(await text(page, '#info'), /without GS1 flag \(4 application identifiers\)/);
+  assert.match(await text(page, '#info'), /Identical to the photo/);
+  const t = await text(page, '#gs1List');
+  assert.match(t, /Verification key \(crypto tail\)/); assert.match(t, /Verification code \/ crypto signature/);
+  assert.match(await text(page, '#info'), /signature is not verified/);
+  assert.equal(await page.inputValue('#content'), `(01)09501101530003(21)Xy7_k9Qa!B2cD(91)EE06(92)${sig}`);
+  await done(s);
+});
+
+test('non-conforming GS1 content is highlighted in red', async () => {
+  const s = await open(); const { page } = s;
+  await page.evaluate(async () => {
+    const sym = { width: 12, height: 12, data: new Uint8ClampedArray(144).fill(255) };
+    await show({ contentType: 'GS1', text: '(01)09501101530004(17)271331(10)AB~123(3106)000750', format: 'DataMatrix', version: '12x12', ecLevel: '', extra: '{}', symbol: sym, bytes: new Uint8Array() }, 1, job);
+  });
+  assert.equal(await page.$$eval('#gs1List .ai.invalid', (a) => a.length), 4);
+  assert.match(await text(page, '.gs1-banner.bad'), /4 of 4 application identifiers do not conform/);
+  assert.equal(await page.$eval('#content', (e) => e.classList.contains('bad')), true);
+  assert.equal(await page.$$eval('#gs1List mark.badchar', (a) => a.map((e) => e.textContent).join('|')), '4|13|~');
+  const t = await text(page, '#gs1List');
+  assert.match(t, /Check digit incorrect \(expected 3\)/); assert.match(t, /Not a valid date/); assert.match(t, /Illegal characters/); assert.match(t, /Unknown application identifier/);
+  const red = await page.$eval('#gs1List .ai.invalid .ai-err', (e) => getComputedStyle(e).color);
+  assert.equal(red, 'rgb(239, 68, 68)');
+  await done(s);
+});
+
+test('blank image: photo and an error are shown', async () => {
+  const s = await open(); const { page } = s;
+  const buffer = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const x = c.getContext('2d'); x.fillStyle = '#bbb'; x.fillRect(0, 0, 600, 400); return c.toDataURL('image/png').split(',')[1]; }), 'base64');
+  await load(page, { name: 'blank.png', mimeType: 'image/png', buffer });
+  assert.equal(await page.$eval('#status', (e) => e.className), 'err');
+  assert.equal(await visible(page, '#photo'), true); assert.equal(await visible(page, '#result'), false);
+  await done(s);
+});
+
+test('language and theme are remembered', async () => {
+  const s = await open({ colorScheme: 'light' }); const { page } = s;
+  await page.click('#btnSettings');
+  await page.selectOption('#setLang', 'de'); await page.selectOption('#setTheme', 'dark');
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'de');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(5, 5, 5)');
+  await page.reload();
+  assert.match(await text(page, '.title p'), /Foto eines QR-\/DataMatrix-Codes/);
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  await done(s);
+});
+
+test('update check: up to date, then a newer version is offered', async () => {
+  const s = await open(); const { page } = s;
+  await page.click('#btnSettings');
+  await page.waitForFunction(() => document.getElementById('updMsg').textContent.length > 0);
+  assert.match(await text(page, '#updMsg'), /latest version/);
+  await page.route(/app\.js\?_=/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "const VERSION = '99.0.0';" }));
+  await page.click('#btnUpdCheck');
+  await page.waitForFunction(() => /99\.0\.0/.test(document.getElementById('updMsg').textContent));
+  assert.equal(await visible(page, '#btnUpdNow'), true); assert.equal(await visible(page, '#updDot'), true);
+  await done(s);
+});
+
+test('settings: the DataMatrix links to the web app and is readable', async () => {
+  const s = await open(); const { page } = s;
+  await page.click('#btnSettings');
+  await page.waitForFunction(() => document.getElementById('appCode').width > 0);
+  const decoded = await page.evaluate(async () => { const c = document.getElementById('appCode'); const [r] = await ZXingWASM.readBarcodes(c.getContext('2d').getImageData(0, 0, c.width, c.height), { formats: ['DataMatrix'] }); return r && r.text; });
+  assert.equal(decoded, 'https://stefanriese.github.io/code-recreator/');
+  await done(s);
+});

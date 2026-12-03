@@ -1,11 +1,12 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=0.7.0" width="128" alt="Code Recreator icon">
+  <img src="icons/icon-192.png?v=0.8.0" width="128" alt="Code Recreator icon">
 </p>
 
 <h1 align="center">Code Recreator</h1>
 
 <p align="center">
   <a href="https://stefanriese.github.io/code-recreator/"><img src="https://img.shields.io/badge/app-live-38bdf8?logo=githubpages&logoColor=white" alt="Live app"></a>
+  <a href="https://github.com/StefanRiese/code-recreator/actions/workflows/ci.yml"><img src="https://github.com/StefanRiese/code-recreator/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/StefanRiese/code-recreator/releases"><img src="https://img.shields.io/github/v/release/StefanRiese/code-recreator?include_prereleases&sort=semver" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/StefanRiese/code-recreator" alt="License"></a>
   <a href="https://github.com/StefanRiese/code-recreator/commits/main"><img src="https://img.shields.io/github/last-commit/StefanRiese/code-recreator" alt="Last commit"></a>
@@ -56,6 +57,10 @@ If the code is a GS1 symbol (GS1 DataMatrix, GS1 QR), the content is split into 
 
 GS1 codes are re-encoded as GS1 (FNC1), so the recreated modules stay identical to the photo.
 
+**Without the GS1 flag:** some DataMatrix codes carry GS1 element strings with group separators but lack the GS1/FNC1 marker. These are detected as well (marked "without GS1 flag"), re-encoded byte for byte, and checked like any other GS1 content. Plain text, digit-only strings and URLs are not mistaken for GS1.
+
+**Russian marking codes (Честный ЗНАК):** `(01)GTIN(21)serial` followed by `(91)` key and `(92)` signature, or the short `(93)` tail, is recognised and labelled. Only the syntax is checked, the cryptographic signature is not verified.
+
 #### Where the AI data comes from
 
 The AI table (541 AIs with format, length and character set) and the ISO 3166 / ISO 4217 code lists are generated from GS1's official [GS1 Barcode Syntax Dictionary](https://github.com/gs1/gs1-syntax-dictionary) and [GS1 Syntax Engine](https://github.com/gs1/gs1-syntax-engine) (Apache-2.0) by `tools/build-gs1-data.mjs`. The validators in `gs1.js` are JavaScript ports of the official linters. `node tools/verify-gs1.mjs` re-checks everything against the official sources: all AIs and format specs, and the official pass/fail test vectors of every ported validator (3,440 vectors, all agree).
@@ -65,16 +70,28 @@ Not checked (validators of the dictionary that are not ported): GS1 company pref
 ### Limitations
 - Only QR (Model 2, Micro QR) and DataMatrix are supported.
 - Re-encoding reproduces the original encoder's choices only when the content is encoded the standard way. If the modules differ from the photo (reported in the result card), the content is still correct, so the copy scans the same.
-- Special GS1/FNC1 structures in DataMatrix may fall back to the sampled modules.
+- Unusual GS1/FNC1 structures in DataMatrix may fall back to the sampled modules.
 - Very low-resolution or heavily damaged photos may not decode – take a sharper photo with a white margin around the code.
 
 ## Development
 
-No build step. Static files only.
+No build step for the app itself. Static files only.
 
 ```bash
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
+
+### Tests
+
+```bash
+npm ci
+npm test                    # unit tests (GS1) + codec round trips (write → photo → decode → re-encode → identical modules)
+npx playwright install chromium
+npm run test:e2e            # headless Chromium at phone size, synthetic photos, the whole UI
+npm run verify:gs1          # compare against GS1's official sources (needs network)
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of this on every push and pull request, plus weekly. A push to `main` deploys to GitHub Pages only when the tests pass.
 
 ### Layout
 
@@ -82,8 +99,10 @@ python3 -m http.server 8000   # then open http://localhost:8000
 | --- | --- |
 | `index.html`, `style.css`, `app.js` | the app |
 | `sw.js`, `manifest.webmanifest` | PWA / offline |
+| `recreate.js` | re-encodes the decoded content into identical modules |
 | `gs1.js`, `gs1-data.js` | GS1 AI parser/validator and generated official data |
 | `tools/` | `build-gs1-data.mjs` (regenerate data), `verify-gs1.mjs` (check against official sources) |
+| `test/`, `.github/workflows/` | unit, codec and browser tests; CI and Pages deployment |
 | `vendor/` | zxing-wasm 3.1.8 (reader + writer; MIT wrapper around ZXing-C++, Apache-2.0) |
 | `icons/` | app icon (SVG + PNG) |
 

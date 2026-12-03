@@ -222,18 +222,55 @@ function gs1Pretty(ai, parts, value) {
   return null;
 }
 
+/* Validated items from [{ai, value}] pairs */
+function gs1Items(pairs, prefix) {
+  const items = [];
+  if (prefix) items.push({ ai: '', name: null, value: prefix, pretty: null, ok: false, errors: [{ k: 'ePrefix', a: [] }] });
+  for (const { ai, value } of pairs) {
+    const { errors, parts } = gs1Validate(ai, value);
+    const hasCsum = parts.some((p) => p.comp.lint.includes('csum') || p.comp.lint.includes('csumalpha'));
+    items.push({ ai, name: gs1Name(ai), value, pretty: errors.length ? null : gs1Pretty(ai, parts, value), ok: !errors.length, errors, csumOk: hasCsum && !errors.length });
+  }
+  // Russian marking codes (Честный ЗНАК): GTIN (01) + serial (21) + crypto tail in company-internal AIs 91 / 92 / 93
+  const has = new Set(pairs.map((p) => p.ai));
+  if (has.has('01') && has.has('21') && (has.has('91') || has.has('92') || has.has('93'))) {
+    items.marking = 'ru';
+    for (const it of items) { const k = { 91: 'ruKey', 92: 'ruSig', 93: 'ruShort' }[it.ai]; if (k) it.nameKey = k; }
+  }
+  return items;
+}
+
 /* Parse human readable text like "(01)09501101530003(17)271231(10)ABC" into validated items */
 function parseGS1(text) {
   const re = /\((\d{2,4})\)/g, marks = []; let m;
   while ((m = re.exec(text))) marks.push({ ai: m[1], start: m.index, end: re.lastIndex });
   if (!marks.length) return [{ ai: '', name: null, value: text, pretty: null, ok: false, errors: [{ k: 'eNoAI', a: [] }] }];
-  const items = [];
-  if (marks[0].start > 0) items.push({ ai: '', name: null, value: text.slice(0, marks[0].start), pretty: null, ok: false, errors: [{ k: 'ePrefix', a: [] }] });
-  marks.forEach((mk, i) => {
-    const value = text.slice(mk.end, i + 1 < marks.length ? marks[i + 1].start : text.length);
-    const { errors, parts } = gs1Validate(mk.ai, value);
-    const hasCsum = parts.some((p) => p.comp.lint.includes('csum') || p.comp.lint.includes('csumalpha'));
-    items.push({ ai: mk.ai, name: gs1Name(mk.ai), value, pretty: errors.length ? null : gs1Pretty(mk.ai, parts, value), ok: !errors.length, errors, csumOk: hasCsum && !errors.length });
-  });
-  return items;
+  const pairs = marks.map((mk, i) => ({ ai: mk.ai, value: text.slice(mk.end, i + 1 < marks.length ? marks[i + 1].start : text.length) }));
+  return gs1Items(pairs, marks[0].start > 0 ? text.slice(0, marks[0].start) : '');
 }
+
+/* Detect a GS1 element string WITHOUT the GS1 (FNC1) flag, e.g. "010465000000001121abc<GS>91EE06<GS>92...".
+   Returns [{ai,value}] or null. Conservative: must start with 00/01/02/03, consist only of known AIs, and
+   contain either a group separator or at least two AIs. */
+function gs1DetectRaw(raw) {
+  const GS = '\x1d';
+  raw = raw.replace(/<GS>/g, GS);
+  const pairs = []; let pos = 0;
+  while (pos < raw.length) {
+    if (raw[pos] === GS) { pos++; continue; }
+    let ai = null;
+    for (const n of [2, 3, 4]) { const c = raw.substr(pos, n); if (c.length === n && /^\d+$/.test(c) && GS1_AIS[c]) { ai = c; break; } }
+    if (!ai) return null;
+    pos += ai.length;
+    const comps = GS1_AIS[ai].comps;
+    const variable = comps.some((c) => c.opt || c.min !== c.max);
+    let end;
+    if (variable) { end = raw.indexOf(GS, pos); if (end < 0) end = raw.length; }
+    else end = Math.min(pos + comps.reduce((s, c) => s + c.max, 0), raw.length);
+    pairs.push({ ai, value: raw.slice(pos, end) }); pos = end;
+  }
+  if (!pairs.length || !['00', '01', '02', '03'].includes(pairs[0].ai)) return null;
+  if (pairs.length < 2 && !raw.includes(GS)) return null;
+  return pairs;
+}
+const gs1Hri = (pairs) => pairs.map((p) => `(${p.ai})${p.value}`).join('');

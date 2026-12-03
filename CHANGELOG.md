@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [0.8.0] - 2026-12-03
+
+### Added
+- **GS1 without the GS1 flag:** DataMatrix codes holding GS1 element strings with group separators but no FNC1 marker are detected, listed by application identifier, validated and re-encoded identically.
+- **Russian marking codes (Честный ЗНАК):** AI 91 / 92 / 93 are labelled as verification key / crypto signature / short crypto tail when they follow 01 + 21, and the result card says the signature is not verified.
+- **Automated tests:** unit tests for the GS1 logic, codec round trips (all QR error-correction levels and masks, DataMatrix sizes, GS1, noisy and inverted photos) and browser tests that drive the whole UI. `npm test`, `npm run test:e2e`.
+- **CI:** GitHub Actions runs the tests on every push and pull request, plus a weekly run that also checks the GS1 data against the official sources.
+
+### Changed
+- GitHub Pages is now deployed by our own workflow after the tests pass, using current action versions. This removes the "Node.js 20 is deprecated" warning of the managed Pages build.
+- Re-encoding logic moved from `app.js` to `recreate.js` (no behaviour change).
+
 ## [0.7.0] - 2026-12-03
 
 ### Added
