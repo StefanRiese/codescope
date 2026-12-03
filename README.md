@@ -1,14 +1,26 @@
-# Code Recreator
+<p align="center">
+  <img src="icons/icon-192.png" width="128" alt="Code Recreator icon">
+</p>
 
-<img src="icons/icon-192.png" width="96" align="right" alt="Code Recreator icon">
+<h1 align="center">Code Recreator</h1>
+
+<p align="center">
+  <a href="https://stefanriese.github.io/code-recreator/"><img src="https://img.shields.io/badge/app-live-38bdf8?logo=githubpages&logoColor=white" alt="Live app"></a>
+  <a href="https://github.com/StefanRiese/code-recreator/releases"><img src="https://img.shields.io/github/v/release/StefanRiese/code-recreator?include_prereleases&sort=semver" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/StefanRiese/code-recreator" alt="License"></a>
+  <a href="https://github.com/StefanRiese/code-recreator/commits/main"><img src="https://img.shields.io/github/last-commit/StefanRiese/code-recreator" alt="Last commit"></a>
+  <a href="https://github.com/StefanRiese/code-recreator/stargazers"><img src="https://img.shields.io/github/stars/StefanRiese/code-recreator?style=flat" alt="Stars"></a>
+  <img src="https://img.shields.io/badge/PWA-offline%20ready-5a0fc8" alt="PWA">
+  <img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android%20%7C%20desktop-lightgrey" alt="Platforms">
+</p>
 
 Turn a **photo of a QR or DataMatrix code** into a clean, digital copy – same content, same modules – as **PNG, JPEG or SVG**.
 Built for the iPhone, runs entirely in the browser. No server, no upload.
 
 **Live app:** https://stefanriese.github.io/code-recreator/
 
-<img src="assets/datamatrix-app-link.svg" width="180" alt="DataMatrix code linking to the app"><br>
-<sub>Scan with your iPhone camera to open the app (this code was made with the app's own encoder).</sub>
+<p align="center"><img src="assets/datamatrix-app-link.svg" width="180" alt="DataMatrix code linking to the app"><br>
+<sub>Scan to open the app (this code was made with the app's own encoder).</sub></p>
 
 ## Use on iPhone
 
