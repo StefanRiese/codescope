@@ -65,8 +65,8 @@ test('starts clean; settings opens and closes', async () => {
 
 test('QR photo is recreated; photo shown; reset clears everything', async () => {
   const s = await open(); const { page } = s;
-  await load(page, await photo(page, 'QRCode', 'https://github.com/StefanRiese/codescope', 'ecLevel=M'));
-  assert.equal(await page.inputValue('#content'), 'https://github.com/StefanRiese/codescope');
+  await load(page, await photo(page, 'QRCode', 'https://github.com/StefanRiese/code-recreator', 'ecLevel=M'));
+  assert.equal(await page.inputValue('#content'), 'https://github.com/StefanRiese/code-recreator');
   assert.match(await text(page, '#info'), /QR Code.*33 × 33.*Identical to the photo/);
   assert.equal(await visible(page, '#photo'), true);
   assert.equal(await visible(page, '#gs1'), false, 'plain content is not GS1');
