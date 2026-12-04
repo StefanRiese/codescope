@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [1.2.4] - 2026-12-04
+
+### Fixed
+- Live scan on iPhone: the Close button was cut off at the bottom of the screen. The view is sized to the visible page again (the full-height sizing from 1.2.3 was taller than the visible area); a test now checks that the button is fully on screen.
+
 ## [1.2.3] - 2026-12-04
 
 ### Fixed

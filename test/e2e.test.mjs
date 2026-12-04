@@ -359,6 +359,8 @@ test('live scan: the camera picture is painted full-screen every time it is open
       assert.equal(g.cw, Math.round(g.W * g.d)); assert.equal(g.ch, Math.round(g.H * g.d));
       assert.ok(g.corners.every((l) => l > 60), `all four corners show the camera picture, open #${i + 1}: ${g.corners}`);
       assert.equal(g.videoVisible, false, 'the video element itself is never shown');
+      const btn = await page.$eval('#btnLiveClose', (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, H: innerHeight }; });
+      assert.ok(btn.top >= 0 && btn.bottom <= btn.H, `the Close button is fully on screen (bottom ${btn.bottom} of ${btn.H}), open #${i + 1}`);
       await page.click('#btnLiveClose');
     }
     await done(s);
