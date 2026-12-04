@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [1.2.2] - 2026-12-04
+
+### Fixed
+- Live scan on iPhone: the camera picture could still appear small with a black border when opened a second time. The live view is now shown before the video starts playing (Safari lays out a video wrongly when it starts inside a hidden element), and the video element is fully reset when the view closes.
+
 ## [1.2.1] - 2026-12-04
 
 ### Fixed

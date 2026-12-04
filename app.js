@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.2.1';
+const VERSION = '1.2.2';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -394,10 +394,11 @@ async function startLive() {
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); }
   catch (err) { console.warn(err); status(() => t('liveDenied'), 'err'); return; }
   const L = live = { stream, raf: 0, busy: false, last: 0, n: 0, seen: null };
+  // show the view first: Safari lays out a video wrongly when it starts playing inside a display:none parent
+  $('live').hidden = false; document.body.classList.add('modal'); $('btnLiveClose').focus();
   const v = $('liveVideo'); v.srcObject = stream;
   try { await v.play(); } catch {}
   if (live !== L) return; // closed while starting
-  $('live').hidden = false; document.body.classList.add('modal'); $('btnLiveClose').focus();
   const tick = async (ts) => {
     if (live !== L) return;
     if (!L.busy && v.videoWidth && ts - L.last >= LIVE_GAP) {
@@ -413,7 +414,8 @@ function stopLive() {
   const L = live; if (!L) return;
   live = null; cancelAnimationFrame(L.raf);
   L.stream.getTracks().forEach((tr) => tr.stop());
-  $('liveVideo').srcObject = null;
+  const v = $('liveVideo'); v.pause(); v.srcObject = null; v.removeAttribute('src'); v.load(); // fully reset, so the next open starts from a clean element
+  $('liveOverlay').width = $('liveOverlay').height = 0;
   $('live').hidden = true; document.body.classList.remove('modal');
 }
 $('btnLive').addEventListener('click', startLive);
