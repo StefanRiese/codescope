@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=1.1.0" width="128" alt="Codescope icon">
+  <img src="icons/icon-192.png?v=1.2.0" width="128" alt="Codescope icon">
 </p>
 
 <h1 align="center">Codescope</h1>
@@ -30,6 +30,7 @@ Built for the iPhone, runs entirely in the browser. No server, no upload.
 3. Pick a source:
    - **Take photo** – opens the iOS camera app. Photos taken this way can be saved to your Photos app with **Save photo to Photos** (share sheet → *Save Image*)
    - **Photo library** – import an existing photo
+   - **Live scan** – opens the camera inside the app and reads continuously; on the first confirmed read it freezes the frame and shows the result. Only the code types enabled in Settings are scanned
 4. Check the result, choose module size / quiet zone, then export **PNG**, **JPEG** or **SVG**. On a phone the iOS share sheet opens (*Save Image*, *Save to Files*, AirDrop, …).
 
 ## Settings

@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [1.2.0] - 2026-12-04
+
+### Added
+- **Live scan:** a new *Live scan* button opens the camera and reads continuously. On the first confirmed read (two consecutive frames agree) the camera closes and the frame goes through the normal result pipeline, like a photo. Only the code types switched on in Settings are looked for; 2D codes are tried every frame, the other types every third frame.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added

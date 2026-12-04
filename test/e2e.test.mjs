@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { chromium } from 'playwright';
 
@@ -301,4 +302,76 @@ test('settings: the DataMatrix links to the web app and is readable', async () =
   const decoded = await page.evaluate(async () => { const c = document.getElementById('appCode'); const [r] = await ZXingWASM.readBarcodes(c.getContext('2d').getImageData(0, 0, c.width, c.height), { formats: ['DataMatrix'] }); return r && r.text; });
   assert.equal(decoded, 'https://stefanriese.github.io/codescope/');
   await done(s);
+});
+
+/* ---------- live scan: Chromium's fake camera plays a motion-JPEG file made from a synthetic photo ---------- */
+async function liveBrowser(file) {
+  const dir = await mkdtemp(join(tmpdir(), 'codescope-cam-'));
+  const path = join(dir, 'cam.mjpeg');
+  await writeFile(path, Buffer.concat(Array(40).fill(file.buffer)));
+  return chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${path}`] });
+}
+async function liveOpen(b, opts = {}) {
+  const context = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', permissions: ['camera'], ...opts });
+  const page = await context.newPage(); const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto(URL_);
+  return { page, context, errors };
+}
+const camLive = (page) => page.evaluate(() => { const v = document.getElementById('liveVideo'); const st = v.srcObject; return { shown: !document.getElementById('live').hidden, tracks: st ? st.getTracks().map((t) => t.readyState) : [] }; });
+
+test('live scan: reads the code from the camera, freezes the frame, closes the camera', async () => {
+  const s0 = await open(); const file = await photo(s0.page, 'QRCode', 'https://example.com/live', 'ecLevel=M'); await done(s0);
+  const b = await liveBrowser(file);
+  try {
+    const s = await liveOpen(b); const { page } = s;
+    assert.equal(await visible(page, '#btnLive'), true);
+    await page.click('#btnLive');
+    await page.waitForSelector('#status.ok', { timeout: 30000 });
+    assert.equal(await page.inputValue('#content'), 'https://example.com/live');
+    assert.match(await text(page, '#info'), /QR Code/);
+    assert.deepEqual(await camLive(page), { shown: false, tracks: [] }, 'camera view closed and stream released');
+    assert.equal(await visible(page, '#photo'), true, 'the frozen frame is shown');
+    assert.equal(await visible(page, '#btnSavePhoto'), true);
+    await done(s);
+  } finally { await b.close(); }
+});
+
+test('live scan: only code types switched on in Settings are scanned', async () => {
+  const s0 = await open(); const file = await photo(s0.page, 'QRCode', 'only when QR is on', 'ecLevel=M'); await done(s0);
+  const b = await liveBrowser(file);
+  try {
+    const s = await liveOpen(b); const { page } = s;
+    await page.evaluate(() => localStorage.setItem('codesOff', JSON.stringify(['qr'])));
+    await page.reload();
+    await page.click('#btnLive');
+    await page.waitForTimeout(3500); // plenty of frames to have read it, were QR enabled
+    assert.equal((await camLive(page)).shown, true, 'still scanning');
+    assert.equal(await page.inputValue('#content'), '', 'QR was not read while off');
+    await page.click('#btnLiveClose');
+    assert.deepEqual(await camLive(page), { shown: false, tracks: [] }, 'Close releases the camera');
+    await done(s);
+  } finally { await b.close(); }
+});
+
+test('live scan: with every code type off the camera is not started', async () => {
+  const s = await open(); const { page } = s;
+  await page.evaluate(() => localStorage.setItem('codesOff', JSON.stringify(['qr','microqr','dm','aztec','pdf417','eanupc','c128','c39','c93','itf','codabar','databar'])));
+  await page.reload();
+  await page.click('#btnLive');
+  assert.match(await text(page, '#status'), /No code type is selected/);
+  assert.equal((await camLive(page)).shown, false);
+  await done(s);
+});
+
+test('live scan: a refused camera gives a clear message', async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-fake-device-for-media-stream', '--deny-permission-prompts'] });
+  try {
+    const s = await liveOpen(b, { permissions: [] }); const { page } = s;
+    await page.click('#btnLive');
+    await page.waitForSelector('#status.err');
+    assert.match(await text(page, '#status'), /No access to the camera/);
+    assert.equal((await camLive(page)).shown, false);
+    await s.context.close();
+  } finally { await b.close(); }
 });

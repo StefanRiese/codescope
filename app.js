@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -14,7 +14,7 @@ const APP_URL = 'https://stefanriese.github.io/codescope/';
 const STR = {
   en: {
     tagline: 'Inspect, verify and recreate QR codes and barcodes', settings: 'Settings', back: 'Back', reset: 'Reset',
-    takePhoto: 'Take photo', library: 'Photo library',
+    takePhoto: 'Take photo', library: 'Photo library', live: 'Live scan', close: 'Close', liveHint: 'Hold the code in view – it is read automatically.', liveDenied: 'No access to the camera. Allow it in the browser / iOS settings.',
     hint: 'Tip: you can also drop an image anywhere on this page.', photoCap: 'Original photo (detected code outlined)', savePhoto: 'Save photo to Photos',
     result: 'Result', content: 'Content', gs1Title: 'GS1 application identifiers', gs1Unknown: 'Unknown application identifier', okcd: 'check digit OK',
     ruKey: 'Verification key (crypto tail)', ruSig: 'Verification code / crypto signature (crypto tail)', ruShort: 'Verification code (short crypto tail)',
@@ -49,7 +49,7 @@ const STR = {
   },
   de: {
     tagline: 'QR-Codes und Barcodes prüfen und neu erzeugen', settings: 'Einstellungen', back: 'Zurück', reset: 'Zurücksetzen',
-    takePhoto: 'Foto aufnehmen', library: 'Fotomediathek',
+    takePhoto: 'Foto aufnehmen', library: 'Fotomediathek', live: 'Live-Scan', close: 'Schließen', liveHint: 'Code ins Bild halten – er wird automatisch gelesen.', liveDenied: 'Kein Zugriff auf die Kamera. Erlaube ihn in den Browser-/iOS-Einstellungen.',
     hint: 'Tipp: Du kannst ein Bild auch per Drag & Drop auf diese Seite ziehen.', photoCap: 'Originalfoto (erkannter Code umrandet)', savePhoto: 'Foto in Fotos sichern',
     result: 'Ergebnis', content: 'Inhalt', gs1Title: 'GS1-Datenbezeichner (AI)', gs1Unknown: 'Unbekannter Datenbezeichner', okcd: 'Prüfziffer korrekt',
     ruKey: 'Prüfschlüssel (Krypto-Teil)', ruSig: 'Prüfcode / kryptografische Signatur (Krypto-Teil)', ruShort: 'Prüfcode (kurzer Krypto-Teil)',
@@ -340,6 +340,7 @@ function updateReset() {
   $('btnReset').disabled = !($('status').textContent || !$('photo').hidden || !$('result').hidden);
 }
 function resetAll() {
+  stopLive();
   job++; // cancels a decode that is still running
   statusFn = null; $('status').textContent = ''; $('status').className = '';
   const p = $('photo'); p.hidden = true; p.width = p.height = 0; $('photoCap').hidden = true; $('btnSavePhoto').hidden = true; capturedBlob = null;
@@ -351,6 +352,74 @@ function resetAll() {
   updateReset();
 }
 $('btnReset').addEventListener('click', resetAll);
+
+/* ---------- live scan: decode camera frames until a code is read, then hand the frame to the normal pipeline ---------- */
+let live = null; // { stream, raf, busy, last, n, seen }
+const LIVE_DIM = 1200, LIVE_GAP = 130; // frame size for decoding, min ms between decodes
+const liveCanvas = document.createElement('canvas'), liveCtx = liveCanvas.getContext('2d', { willReadFrequently: true });
+if (navigator.mediaDevices?.getUserMedia) $('btnLive').hidden = false;
+
+async function liveFrame(L) {
+  const v = $('liveVideo'), k = Math.min(1, LIVE_DIM / Math.max(v.videoWidth, v.videoHeight));
+  liveCanvas.width = Math.round(v.videoWidth * k); liveCanvas.height = Math.round(v.videoHeight * k);
+  liveCtx.drawImage(v, 0, 0, liveCanvas.width, liveCanvas.height);
+  const img = liveCtx.getImageData(0, 0, liveCanvas.width, liveCanvas.height);
+  // 2D codes every frame; the other symbologies every 3rd frame (or always when no 2D type is on); alternate the binarizer
+  const f1 = enabledFormats(1), f2 = enabledFormats(2), n = L.n++;
+  const formats = !f1.length ? f2 : n % 3 === 2 && f2.length ? f2 : f1;
+  const res = (await Z.readBarcodes(img, { formats, binarizer: n % 2 ? 'GlobalHistogram' : 'LocalAverage', tryHarder: false, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 1 })).filter((r) => r.isValid);
+  if (live !== L) return;
+  const o = $('liveOverlay'), ctx = o.getContext('2d');
+  o.width = liveCanvas.width; o.height = liveCanvas.height; ctx.clearRect(0, 0, o.width, o.height);
+  const r = res[0];
+  if (!r) { L.seen = null; return; }
+  const p = r.position;
+  ctx.lineWidth = Math.max(4, o.width / 140); ctx.strokeStyle = '#38bdf8'; ctx.lineJoin = 'round'; ctx.beginPath();
+  [p.topLeft, p.topRight, p.bottomRight, p.bottomLeft].forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath(); ctx.stroke();
+  const key = r.format + '\0' + r.text;
+  if (L.seen !== key) { L.seen = key; return; } // accept only when two consecutive frames agree (rejects motion-blur misreads)
+  // first confirmed read: freeze on a full-resolution frame, close the camera, continue as with a photo
+  const full = document.createElement('canvas'); full.width = v.videoWidth; full.height = v.videoHeight;
+  full.getContext('2d').drawImage(v, 0, 0);
+  const blob = await new Promise((res_) => full.toBlob(res_, 'image/jpeg', 0.92));
+  if (live !== L) return;
+  stopLive();
+  processBlob(blob, true);
+}
+
+async function startLive() {
+  if (live) return;
+  if (!enabledFormats(1).length && !enabledFormats(2).length) { status(() => t('noneEnabled'), 'err'); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); }
+  catch (err) { console.warn(err); status(() => t('liveDenied'), 'err'); return; }
+  const L = live = { stream, raf: 0, busy: false, last: 0, n: 0, seen: null };
+  const v = $('liveVideo'); v.srcObject = stream;
+  try { await v.play(); } catch {}
+  if (live !== L) return; // closed while starting
+  $('live').hidden = false; document.body.classList.add('modal'); $('btnLiveClose').focus();
+  const tick = async (ts) => {
+    if (live !== L) return;
+    if (!L.busy && v.videoWidth && ts - L.last >= LIVE_GAP) {
+      L.busy = true; L.last = ts;
+      try { await liveFrame(L); } catch (err) { console.error(err); }
+      L.busy = false;
+    }
+    if (live === L) L.raf = requestAnimationFrame(tick);
+  };
+  L.raf = requestAnimationFrame(tick);
+}
+function stopLive() {
+  const L = live; if (!L) return;
+  live = null; cancelAnimationFrame(L.raf);
+  L.stream.getTracks().forEach((tr) => tr.stop());
+  $('liveVideo').srcObject = null;
+  $('live').hidden = true; document.body.classList.remove('modal');
+}
+$('btnLive').addEventListener('click', startLive);
+$('btnLiveClose').addEventListener('click', stopLive);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') stopLive(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopLive(); });
 
 /* ---------- settings ---------- */
 const sheet = $('settings');
