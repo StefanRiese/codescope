@@ -337,7 +337,7 @@ test('live scan: reads the code from the camera, freezes the frame, closes the c
   } finally { await b.close(); }
 });
 
-test('live scan: the camera picture fills the screen every time it is opened', async () => {
+test('live scan: the camera picture is painted full-screen every time it is opened', async () => {
   const s0 = await open(); const file = await photo(s0.page, 'QRCode', 'fill', 'ecLevel=M'); await done(s0);
   const b = await liveBrowser(file);
   try {
@@ -346,9 +346,19 @@ test('live scan: the camera picture fills the screen every time it is opened', a
     await page.reload();
     for (let i = 0; i < 3; i++) {
       await page.click('#btnLive'); await page.waitForFunction(() => document.getElementById('liveVideo').videoWidth > 0);
-      const g = await page.evaluate(() => { const f = (id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return { fit: getComputedStyle(e).objectFit, w: Math.round(r.width), h: Math.round(r.height) }; }; return { v: f('liveVideo'), o: f('liveOverlay'), W: innerWidth, H: innerHeight }; });
-      assert.deepEqual(g.v, { fit: 'cover', w: g.W, h: g.H }, `video, open #${i + 1}`);
-      assert.deepEqual(g.o, { fit: 'cover', w: g.W, h: g.H }, `overlay, open #${i + 1}`);
+      // the canvas covers the whole screen, is sized to it, and every corner of it is painted with camera pixels (no black border)
+      await page.waitForFunction(() => { const c = document.getElementById('liveView'); return c.width > 0 && c.getContext('2d').getImageData(0, 0, 1, 1).data[3] > 0; });
+      const g = await page.evaluate(() => {
+        const c = document.getElementById('liveView'), r = c.getBoundingClientRect(), x = c.getContext('2d'), d = devicePixelRatio || 1;
+        const lum = (px, py) => { const p = x.getImageData(px, py, 1, 1).data; return p[0] + p[1] + p[2]; };
+        const corners = [[2, 2], [c.width - 3, 2], [2, c.height - 3], [c.width - 3, c.height - 3]].map(([px, py]) => lum(px, py));
+        const v = document.getElementById('liveVideo'), vr = v.getBoundingClientRect();
+        return { w: Math.round(r.width), h: Math.round(r.height), W: innerWidth, H: innerHeight, cw: c.width, ch: c.height, d, corners, videoVisible: getComputedStyle(v).opacity !== '0' || vr.width > 4 };
+      });
+      assert.equal(g.w, g.W, `canvas width, open #${i + 1}`); assert.equal(g.h, g.H, `canvas height, open #${i + 1}`);
+      assert.equal(g.cw, Math.round(g.W * g.d)); assert.equal(g.ch, Math.round(g.H * g.d));
+      assert.ok(g.corners.every((l) => l > 60), `all four corners show the camera picture, open #${i + 1}: ${g.corners}`);
+      assert.equal(g.videoVisible, false, 'the video element itself is never shown');
       await page.click('#btnLiveClose');
     }
     await done(s);

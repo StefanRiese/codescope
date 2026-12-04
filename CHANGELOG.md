@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [1.2.3] - 2026-12-04
+
+### Fixed
+- Live scan on iPhone: the camera picture was shown small in the middle of the screen (or jumped between small and big) after the first time. iOS Safari left the video's own layer at a stale size, so the picture is now painted by the app onto a full-screen canvas (the video element only feeds frames), with the detected code outlined on top.
+- Live scan: the view now uses the full screen height, which removes a black strip at the bottom on iPhone.
+
 ## [1.2.2] - 2026-12-04
 
 ### Fixed

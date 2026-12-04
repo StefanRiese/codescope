@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.2.2';
+const VERSION = '1.2.3';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -359,6 +359,20 @@ const LIVE_DIM = 1200, LIVE_GAP = 130; // frame size for decoding, min ms betwee
 const liveCanvas = document.createElement('canvas'), liveCtx = liveCanvas.getContext('2d', { willReadFrequently: true });
 if (navigator.mediaDevices?.getUserMedia) $('btnLive').hidden = false;
 
+/* The camera picture is painted by us onto a canvas (cover-fit, with the detected outline) instead of showing the <video> element:
+   iOS Safari keeps the video's own layer at a stale size on re-open (small picture, black border). The hidden video only feeds frames. */
+function livePaint(L, v) {
+  const c = $('liveView'), dpr = devicePixelRatio || 1, W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
+  if (!W || !H || !v.videoWidth) return;
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const s = Math.max(W / v.videoWidth, H / v.videoHeight), dx = (W - v.videoWidth * s) / 2, dy = (H - v.videoHeight * s) / 2, ctx = c.getContext('2d');
+  ctx.drawImage(v, dx, dy, v.videoWidth * s, v.videoHeight * s);
+  if (L.poly) {
+    ctx.lineWidth = 4 * dpr; ctx.strokeStyle = '#38bdf8'; ctx.lineJoin = 'round'; ctx.beginPath();
+    L.poly.forEach(([x, y], i) => (i ? ctx.lineTo(x * s + dx, y * s + dy) : ctx.moveTo(x * s + dx, y * s + dy))); ctx.closePath(); ctx.stroke();
+  }
+}
+
 async function liveFrame(L) {
   const v = $('liveVideo'), k = Math.min(1, LIVE_DIM / Math.max(v.videoWidth, v.videoHeight));
   liveCanvas.width = Math.round(v.videoWidth * k); liveCanvas.height = Math.round(v.videoHeight * k);
@@ -369,13 +383,10 @@ async function liveFrame(L) {
   const formats = !f1.length ? f2 : n % 3 === 2 && f2.length ? f2 : f1;
   const res = (await Z.readBarcodes(img, { formats, binarizer: n % 2 ? 'GlobalHistogram' : 'LocalAverage', tryHarder: false, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 1 })).filter((r) => r.isValid);
   if (live !== L) return;
-  const o = $('liveOverlay'), ctx = o.getContext('2d');
-  o.width = liveCanvas.width; o.height = liveCanvas.height; ctx.clearRect(0, 0, o.width, o.height);
   const r = res[0];
-  if (!r) { L.seen = null; return; }
-  const p = r.position;
-  ctx.lineWidth = Math.max(4, o.width / 140); ctx.strokeStyle = '#38bdf8'; ctx.lineJoin = 'round'; ctx.beginPath();
-  [p.topLeft, p.topRight, p.bottomRight, p.bottomLeft].forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath(); ctx.stroke();
+  if (!r) { L.seen = null; L.poly = null; return; }
+  const p = r.position; // outline in video coordinates, drawn by livePaint on every frame
+  L.poly = [p.topLeft, p.topRight, p.bottomRight, p.bottomLeft].map((q) => [q.x / k, q.y / k]);
   const key = r.format + '\0' + r.text;
   if (L.seen !== key) { L.seen = key; return; } // accept only when two consecutive frames agree (rejects motion-blur misreads)
   // first confirmed read: freeze on a full-resolution frame, close the camera, continue as with a photo
@@ -393,14 +404,19 @@ async function startLive() {
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); }
   catch (err) { console.warn(err); status(() => t('liveDenied'), 'err'); return; }
-  const L = live = { stream, raf: 0, busy: false, last: 0, n: 0, seen: null };
+  const L = live = { stream, raf: 0, busy: false, last: 0, n: 0, seen: null, poly: null };
   // show the view first: Safari lays out a video wrongly when it starts playing inside a display:none parent
   $('live').hidden = false; document.body.classList.add('modal'); $('btnLiveClose').focus();
-  const v = $('liveVideo'); v.srcObject = stream;
+  // a fresh (hidden) <video> per start, no stale state
+  const v = document.createElement('video');
+  v.id = 'liveVideo'; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.disablePictureInPicture = true;
+  $('liveVideo').replaceWith(v);
+  v.srcObject = stream;
   try { await v.play(); } catch {}
   if (live !== L) return; // closed while starting
   const tick = async (ts) => {
     if (live !== L) return;
+    livePaint(L, v);
     if (!L.busy && v.videoWidth && ts - L.last >= LIVE_GAP) {
       L.busy = true; L.last = ts;
       try { await liveFrame(L); } catch (err) { console.error(err); }
@@ -415,7 +431,7 @@ function stopLive() {
   live = null; cancelAnimationFrame(L.raf);
   L.stream.getTracks().forEach((tr) => tr.stop());
   const v = $('liveVideo'); v.pause(); v.srcObject = null; v.removeAttribute('src'); v.load(); // fully reset, so the next open starts from a clean element
-  $('liveOverlay').width = $('liveOverlay').height = 0;
+  $('liveView').width = $('liveView').height = 0;
   $('live').hidden = true; document.body.classList.remove('modal');
 }
 $('btnLive').addEventListener('click', startLive);
