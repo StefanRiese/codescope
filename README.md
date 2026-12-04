@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=1.2.0" width="128" alt="Codescope icon">
+  <img src="icons/icon-192.png?v=1.2.1" width="128" alt="Codescope icon">
 </p>
 
 <h1 align="center">Codescope</h1>

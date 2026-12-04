@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [1.2.1] - 2026-12-04
+
+### Fixed
+- Live scan: when opened a second time on iPhone the camera picture was shown small in the middle of the screen with a wide black border. The picture now always fills the screen (cropped at the edges instead of letterboxed); the whole frame is still decoded.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added

@@ -337,6 +337,24 @@ test('live scan: reads the code from the camera, freezes the frame, closes the c
   } finally { await b.close(); }
 });
 
+test('live scan: the camera picture fills the screen every time it is opened', async () => {
+  const s0 = await open(); const file = await photo(s0.page, 'QRCode', 'fill', 'ecLevel=M'); await done(s0);
+  const b = await liveBrowser(file);
+  try {
+    const s = await liveOpen(b); const { page } = s;
+    await page.evaluate(() => localStorage.setItem('codesOff', JSON.stringify(['qr'])));
+    await page.reload();
+    for (let i = 0; i < 3; i++) {
+      await page.click('#btnLive'); await page.waitForFunction(() => document.getElementById('liveVideo').videoWidth > 0);
+      const g = await page.evaluate(() => { const f = (id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return { fit: getComputedStyle(e).objectFit, w: Math.round(r.width), h: Math.round(r.height) }; }; return { v: f('liveVideo'), o: f('liveOverlay'), W: innerWidth, H: innerHeight }; });
+      assert.deepEqual(g.v, { fit: 'cover', w: g.W, h: g.H }, `video, open #${i + 1}`);
+      assert.deepEqual(g.o, { fit: 'cover', w: g.W, h: g.H }, `overlay, open #${i + 1}`);
+      await page.click('#btnLiveClose');
+    }
+    await done(s);
+  } finally { await b.close(); }
+});
+
 test('live scan: only code types switched on in Settings are scanned', async () => {
   const s0 = await open(); const file = await photo(s0.page, 'QRCode', 'only when QR is on', 'ecLevel=M'); await done(s0);
   const b = await liveBrowser(file);
