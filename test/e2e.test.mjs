@@ -125,6 +125,50 @@ test('barcodes: EAN-13, Code 128 and PDF417 are read and recreated', async () =>
   }
 });
 
+test('more linear types: EAN-8, UPC-A, UPC-E, Code 39, Code 93, ITF, Codabar and GS1 DataBar are read and recreated', async () => {
+  const cases = [
+    ['EAN8', '96385074', /EAN-8/], ['UPCA', '036000291452', /EAN-13/, '0036000291452'], ['UPCE', '01234565', /UPC-E/, '0012345000065'],
+    ['Code39', 'CODESCOPE-39', /Code 39/], ['Code93', 'CODESCOPE93', /Code 93/], ['ITF', '1234567890', /ITF/],
+    ['Codabar', 'A123456B', /Codabar/],
+    ['DataBar', '(01)09501101530003', /GS1 DataBar/], ['DataBarLimited', '(01)09501101530003', /GS1 DataBar Limited/],
+    ['DataBarExpanded', '(01)09501101530003(3103)000750', /GS1 DataBar Expanded/],
+  ];
+  for (const [fmt, content, re, expected = content] of cases) {
+    const s = await open(); const { page } = s;
+    await load(page, await photo(page, fmt, content, fmt === 'DataBarExpanded' ? 'gs1' : '', 5, 0.2));
+    assert.match(await text(page, '#info'), re, fmt);
+    assert.match(await text(page, '#info'), /Re-encoded from the content/, fmt);
+    assert.equal(await page.$eval('#optPhotoModules', (e) => e.disabled), true, fmt);
+    if (/DataBar/.test(fmt)) assert.equal(await visible(page, '#gs1'), true, `${fmt}: GS1 identifiers are checked`);
+    else assert.equal(await page.inputValue('#content'), expected, fmt);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-fmt=svg]')]);
+    assert.match(dl.suggestedFilename(), /\.svg$/, fmt);
+    await done(s);
+  }
+});
+
+test('GS1-128: application identifiers are checked', async () => {
+  const s = await open(); const { page } = s;
+  await load(page, await photo(page, 'Code128', '(01)09501101530003(17)271231(10)A1', 'gs1', 3, 0.2));
+  assert.equal(await visible(page, '#gs1'), true);
+  assert.equal(await page.$$eval('#gs1List .ai', (a) => a.length), 3);
+  assert.equal(await page.$$eval('#gs1List .ai.invalid', (a) => a.length), 0);
+  assert.match(await text(page, '#info'), /GS1-128|GS1 \(3 application identifiers\)/);
+  await done(s);
+});
+
+test('real phone photo: DataMatrix on a device label (ISO/IEC 15434 envelope) is read and recreated', async () => {
+  const s = await open(); const { page } = s;
+  const buffer = await readFile(join(root, 'test/fixtures/label-datamatrix.jpg'));
+  await load(page, { name: 'IMG_3189.JPEG', mimeType: 'image/jpeg', buffer });
+  const content = await page.inputValue('#content');
+  assert.match(content, /S23080000327/); assert.match(content, /25PLEREA90053543/);
+  assert.match(await text(page, '#info'), /DataMatrix.*32 × 32/);
+  assert.equal(await visible(page, '#photo'), true);
+  assert.match(await text(page, '#status'), /recreated/);
+  await done(s);
+});
+
 test('Aztec: read and matched module for module', async () => {
   const s = await open(); const { page } = s;
   await load(page, await photo(page, 'Aztec', 'Aztec code from a photo', '', 12));
