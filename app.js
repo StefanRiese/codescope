@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.2.4';
+const VERSION = '1.2.5';
 const $ = (id) => document.getElementById(id);
 const Z = ZXingWASM;
 Z.prepareZXingModule({
@@ -354,7 +354,7 @@ function resetAll() {
 $('btnReset').addEventListener('click', resetAll);
 
 /* ---------- live scan: decode camera frames until a code is read, then hand the frame to the normal pipeline ---------- */
-let live = null; // { stream, raf, busy, last, n, seen }
+let live = null; // { stream, raf, busy, last, n, poly }
 const LIVE_DIM = 1200, LIVE_GAP = 130; // frame size for decoding, min ms between decodes
 const liveCanvas = document.createElement('canvas'), liveCtx = liveCanvas.getContext('2d', { willReadFrequently: true });
 if (navigator.mediaDevices?.getUserMedia) $('btnLive').hidden = false;
@@ -384,12 +384,10 @@ async function liveFrame(L) {
   const res = (await Z.readBarcodes(img, { formats, binarizer: n % 2 ? 'GlobalHistogram' : 'LocalAverage', tryHarder: false, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 1 })).filter((r) => r.isValid);
   if (live !== L) return;
   const r = res[0];
-  if (!r) { L.seen = null; L.poly = null; return; }
+  if (!r) { L.poly = null; return; }
   const p = r.position; // outline in video coordinates, drawn by livePaint on every frame
   L.poly = [p.topLeft, p.topRight, p.bottomRight, p.bottomLeft].map((q) => [q.x / k, q.y / k]);
-  const key = r.format + '\0' + r.text;
-  if (L.seen !== key) { L.seen = key; return; } // accept only when two consecutive frames agree (rejects motion-blur misreads)
-  // first confirmed read: freeze on a full-resolution frame, close the camera, continue as with a photo
+  // first valid read wins: freeze on a full-resolution frame, close the camera, continue as with a photo
   const full = document.createElement('canvas'); full.width = v.videoWidth; full.height = v.videoHeight;
   full.getContext('2d').drawImage(v, 0, 0);
   const blob = await new Promise((res_) => full.toBlob(res_, 'image/jpeg', 0.92));
@@ -404,7 +402,7 @@ async function startLive() {
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); }
   catch (err) { console.warn(err); status(() => t('liveDenied'), 'err'); return; }
-  const L = live = { stream, raf: 0, busy: false, last: 0, n: 0, seen: null, poly: null };
+  const L = live = { stream, raf: 0, busy: false, last: 0, n: 0, poly: null };
   // show the view first: Safari lays out a video wrongly when it starts playing inside a display:none parent
   $('live').hidden = false; document.body.classList.add('modal'); $('btnLiveClose').focus();
   // a fresh (hidden) <video> per start, no stale state

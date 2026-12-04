@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [1.2.5] - 2026-12-04
+
+### Changed
+- Live scan uses the first valid read right away instead of waiting for two identical consecutive reads.
+
 ## [1.2.4] - 2026-12-04
 
 ### Fixed
