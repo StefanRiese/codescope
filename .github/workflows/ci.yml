@@ -63,7 +63,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html app.js gs1.js gs1-data.js recreate.js style.css sw.js manifest.webmanifest _site/
-          cp -r icons assets vendor _site/
+          cp -r js icons assets vendor _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v5
         with:

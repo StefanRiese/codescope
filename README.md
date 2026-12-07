@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-192.png?v=1.2.5" width="128" alt="Codescope icon">
+  <img src="icons/icon-192.png?v=1.2.6" width="128" alt="Codescope icon">
 </p>
 
 <h1 align="center">Codescope</h1>
@@ -111,7 +111,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of this on every push and p
 
 | Path | Purpose |
 | --- | --- |
-| `index.html`, `style.css`, `app.js` | the app |
+| `index.html`, `style.css` | page and styling |
+| `app.js` | entry point (holds `VERSION`), wires the modules together |
+| `js/` | ES modules: `strings` / `i18n` / `theme`, `state` (shared mutable state), `decode` + `codes`, `pipeline` (photo → result), `result` (re-encode, GS1 view), `output` (canvas / SVG / export), `live` (camera scan), `settings`, `update`, `reset`, `status` |
 | `sw.js`, `manifest.webmanifest` | PWA / offline |
 | `recreate.js` | re-encodes the decoded content into identical modules |
 | `gs1.js`, `gs1-data.js` | GS1 AI parser/validator and generated official data |

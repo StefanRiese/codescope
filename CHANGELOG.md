@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [1.2.6] - 2026-12-07
+
+### Changed
+- `app.js` split into ES modules under `js/` (no behavior change).
+
 ## [1.2.5] - 2026-12-04
 
 ### Changed
