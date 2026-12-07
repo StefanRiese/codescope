@@ -247,8 +247,9 @@ test('Russian marking code without GS1 flag: detected and labelled', async () =>
 test('non-conforming GS1 content is highlighted in red', async () => {
   const s = await open(); const { page } = s;
   await page.evaluate(async () => {
+    const { show } = await import('./js/result.js'), { state } = await import('./js/state.js');
     const sym = { width: 12, height: 12, data: new Uint8ClampedArray(144).fill(255) };
-    await show({ contentType: 'GS1', text: '(01)09501101530004(17)271331(10)AB~123(3106)000750', format: 'DataMatrix', version: '12x12', ecLevel: '', extra: '{}', symbol: sym, bytes: new Uint8Array() }, 1, job);
+    await show({ contentType: 'GS1', text: '(01)09501101530004(17)271331(10)AB~123(3106)000750', format: 'DataMatrix', version: '12x12', ecLevel: '', extra: '{}', symbol: sym, bytes: new Uint8Array() }, 1, state.job);
   });
   assert.equal(await page.$$eval('#gs1List .ai.invalid', (a) => a.length), 4);
   assert.match(await text(page, '.gs1-banner.bad'), /4 of 4 application identifiers do not conform/);
