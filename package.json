@@ -11,7 +11,7 @@
     "build:gs1": "node tools/build-gs1-data.mjs"
   },
   "devDependencies": {
-    "playwright": "^1.65.0"
+    "playwright": "^1.66.0"
   },
   "engines": { "node": ">=20" }
 }
