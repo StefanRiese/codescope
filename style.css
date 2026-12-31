@@ -41,9 +41,14 @@ header .title{flex:1;min-width:0}
 .sheet-head h2{margin:0;font-size:1.1rem;text-align:center}
 .backbtn{justify-self:start;border:0;background:transparent;color:var(--acc);font-size:1.1rem;font-weight:600;padding:10px 8px;min-height:44px}
 .head-spacer{display:block}
-.sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 16px calc(32px + env(safe-area-inset-bottom))}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 12px calc(32px + env(safe-area-inset-bottom))}
+/* every settings section is a card like on the main page; the cards separate, so rows have no lines of their own */
+.sheet-body .card+.card{margin-top:12px}
+.sheet-body h3{margin-top:0}
+#codeTypes{margin-bottom:16px}
 body.modal{overflow:hidden}
-.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.setrow+.setrow{margin-top:12px}
 .setrow select{min-width:140px}
 .linkbtn{display:block;color:var(--acc);text-decoration:none;font-weight:600}
 .qrbox{display:grid;place-items:center;background:#fff;border-radius:12px;padding:12px;margin:8px auto;width:fit-content}
@@ -60,7 +65,7 @@ body.modal{overflow:hidden}
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 .head-actions{display:flex;gap:8px;flex:none}
 .icon-btn:disabled{opacity:.35;cursor:default}
-.linkbtn{display:flex;width:fit-content;min-width:60%;margin:8px auto 0;padding:14px 28px;text-decoration:none}
+.linkbtn{display:flex}
 #gs1 h3{margin:.8em 0 .4em}
 .ai{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px;background:var(--bg)}
 .ai-h{color:var(--mut);font-size:.82rem}

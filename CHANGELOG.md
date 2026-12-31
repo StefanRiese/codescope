@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [1.2.7] - 2026-12-31
+
+### Changed
+- Settings: every section is now a card like on the main page, instead of horizontal lines under some rows only. The GitHub button is as wide as the other buttons, and *Select all* no longer touches the last code type.
+
 ## [1.2.6] - 2026-12-07
 
 ### Changed
