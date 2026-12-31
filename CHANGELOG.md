@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [1.2.8] - 2026-12-31
+
+### Fixed
+- GS1: the delivery date and time in (4324) and (4325) may now have the time `9999` (no time specified), following a change in the official GS1 dictionary. Such codes were wrongly reported as invalid.
+
+### Changed
+- GS1 data regenerated from the official sources; (4324) and (4325) have readable names.
+
 ## [1.2.7] - 2026-12-31
 
 ### Changed

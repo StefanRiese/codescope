@@ -22,6 +22,16 @@ test('valid GS1 element string: all conform, with interpretation', () => {
   assert.equal(items[4].pretty, '0.750 kg');
 });
 
+test('delivery date/time (4324, 4325): 9999 means no time specified', () => {
+  for (const ai of ['4324', '4325']) {
+    const one = (v) => plain(app.parseGS1(`(${ai})${v}`))[0];
+    assert.match(one('2712311430').name, /delivery date and time$/);
+    assert.deepEqual([one('2712311430').ok, one('2712311430').pretty], [true, '2027-12-31 14:30']);
+    assert.deepEqual([one('2712319999').ok, one('2712319999').pretty], [true, '2027-12-31']);
+    for (const [v, pos] of [['2712319930', 6], ['2712312400', 6], ['2712311299', 8]]) assert.deepEqual(one(v).errors.map((e) => [e.k, e.pos]), [['eTime', pos]], v);
+  }
+});
+
 test('defects are reported with position and reason', () => {
   const [gt, date, lot, serial, unknown, weight] = plain(app.parseGS1('(01)09501101530004(17)271331(10)AB~123(21)(3106)000750(3103)75'));
   assert.deepEqual(gt.errors.map((e) => [e.k, e.pos]), [['eCsum', 13]]);

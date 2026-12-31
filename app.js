@@ -11,7 +11,7 @@ import './js/reset.js';
 import './js/live.js';
 import './js/settings.js';
 
-const VERSION = '1.2.7';
+const VERSION = '1.2.8';
 $('ver').textContent = VERSION; $('ver2').textContent = VERSION;
 initUpdate(VERSION);
 

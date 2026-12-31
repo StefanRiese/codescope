@@ -19,6 +19,7 @@ const GS1_NAME_SRC = {
   '420': ['Ship to / deliver to postal code'], '421': ['Ship to / deliver to postal code with ISO country code'],
   '422': ['Country of origin (ISO 3166 numeric)'], '423': ['Country of initial processing'], '424': ['Country of processing'],
   '425': ['Country of disassembly'], '426': ['Country covering full process chain'], '427': ['Origin subdivision'],
+  '4324': ['Not before delivery date and time'], '4325': ['Not after delivery date and time'],
   '7001': ['NATO stock number (NSN)'], '7002': ['UNECE meat carcass cut classification'], '7003': ['Expiration date and time', 'dt'],
   '7004': ['Active potency'], '7005': ['Catch area'], '7006': ['First freeze date', 'd'], '7007': ['Harvest date'],
   '7008': ['Species for fishery purposes'], '7009': ['Fishing gear type'], '7010': ['Production method'],
@@ -136,6 +137,7 @@ const LINT = {
     if (!/^\d{4}$/.test(d)) return { k: 'eTime', a: [], pos: 0, len: d.length };
     return +d.slice(0, 2) > 23 ? { k: 'eTime', a: [], pos: 0, len: 2 } : +d.slice(2) > 59 ? { k: 'eTime', a: [], pos: 2, len: 2 } : null;
   },
+  hhmi9999(d) { return d === '9999' ? null : LINT.hhmi(d); }, // 9999 = no time specified
   iso3166(d) { return !GS1_ISO3166.has(d) ? { k: 'eCountry', a: [], pos: 0, len: 3 } : null; },
   iso3166999(d) { return d !== '999' && !GS1_ISO3166.has(d) ? { k: 'eCountry', a: [], pos: 0, len: 3 } : null; },
   iso3166alpha2(d) { return GS1_ISO3166A2.has(d) ? null : { k: 'eCountryA2', a: [], pos: 0, len: d.length }; },
@@ -206,7 +208,7 @@ function gs1Pretty(ai, parts, value) {
     for (const l of comp.lint) {
       if ((l === 'yymmdd' || l === 'yymmd0') && /^\d{6}$/.test(text)) { const y = gs1Year(+text.slice(0, 2)); dates.push(text.slice(4) === '00' ? `${y}-${text.slice(2, 4)}` : `${y}-${text.slice(2, 4)}-${text.slice(4)}`); }
       else if (l === 'yyyymmdd' && /^\d{8}$/.test(text)) dates.push(`${text.slice(0, 4)}-${text.slice(4, 6)}-${text.slice(6)}`);
-      else if (l === 'hhmi' && /^\d{4}$/.test(text)) times.push(text.slice(0, 2), text.slice(2));
+      else if ((l === 'hhmi' || (l === 'hhmi9999' && text !== '9999')) && /^\d{4}$/.test(text)) times.push(text.slice(0, 2), text.slice(2));
       else if (l === 'hh' || l === 'mi' || l === 'ss') times.push(text);
     }
   }
